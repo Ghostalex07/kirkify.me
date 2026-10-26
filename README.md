@@ -3,6 +3,11 @@
 Upload a photo and every face in it is replaced with Kirk's. It is a joke site,
 but the plumbing (queue, worker, cleanup, container) is production-shaped.
 
+> **Original project:** [Kirkify.me](https://github.com/dylanoonk/kirkify.me)
+> was created by **Dylan Oonk** and is MIT licensed. This repository is a
+> modified version; it is not the original project and is not maintained by
+> Dylan.
+
 ## How it works
 
 ```

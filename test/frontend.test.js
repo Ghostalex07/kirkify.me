@@ -88,6 +88,13 @@ test('offers selectable background songs and ships every audio file', () => {
   }
 });
 
+test('credits the original Kirkify.me project', () => {
+  const html = read('index.html');
+
+  assert.match(html, /Dylan Oonk/);
+  assert.match(html, /https:\/\/github\.com\/dylanoonk\/kirkify\.me/);
+});
+
 test('static pages are compatible with the strict CSP', () => {
   for (const fileName of ['index.html', 'privacy.html']) {
     const html = read(fileName);
