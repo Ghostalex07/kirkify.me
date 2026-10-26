@@ -1,0 +1,37 @@
+services:
+  web:
+    build:
+      context: .
+    image: kirkify.me:latest
+    container_name: kirkify.me
+    init: true
+    restart: always
+    stop_grace_period: 15s
+    ports:
+      - "3000:3000"
+    volumes:
+      # Generated images and in-flight uploads survive container restarts.
+      - uploads:/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Uncomment and tune as needed:
+      # MAX_PENDING_REQUESTS: 4
+      # MAX_CONCURRENT_UPLOADS: 8
+      # RATE_LIMIT_MAX_REQUESTS: 10
+      # REQUEST_TIMEOUT_MS: 30000
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  uploads:

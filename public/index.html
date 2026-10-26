@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Kirkify — make every face Kirk</title>
+  <meta name="description" content="Upload a photo. Every face becomes Kirk. Free, no sign-up, JPEG/PNG/WebP up to 10 MB.">
+  <meta name="theme-color" content="#f7f4ee">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="index, follow">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="kirkify.me">
+  <meta property="og:title" content="Kirkify">
+  <meta property="og:description" content="Upload a photo. Every face becomes Kirk. That's it.">
+  <meta property="og:image" content="https://kirkify.me/bg-kirk.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="474">
+  <meta property="og:image:height" content="553">
+  <meta property="og:image:alt" content="The Kirk reference photo">
+  <meta property="og:url" content="https://kirkify.me/">
+
+  <link rel="canonical" href="https://kirkify.me/">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the tool</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="kirkify.me home">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <span class="brand-text">kirkify<span class="brand-dot">.me</span></span>
+      </a>
+      <div class="music-control" role="group" aria-label="Background music">
+        <span class="music-note" aria-hidden="true">♪</span>
+        <label class="sr-only" for="trackSelect">Choose a song</label>
+        <select class="track-select" id="trackSelect">
+          <option value="/bg.mp3" selected>Nightcore</option>
+          <option value="/audio/charlie-kirk-phonk.mp3">Phonk</option>
+          <option value="/audio/charlie-kirk-persona-3.mp3">Persona 3</option>
+          <option value="/audio/we-are-charlie-kirk.mp3">Original</option>
+        </select>
+        <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false" aria-label="Play Nightcore" title="Play Nightcore">
+          <svg class="icon icon-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M18.5 6a9 9 0 0 1 0 12"/>
+          </svg>
+          <svg class="icon icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/>
+            <path d="m15.5 9.5 5 5"/>
+            <path d="m20.5 9.5-5 5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="shell page" tabindex="-1">
+    <div class="layout">
+      <section class="intro" aria-labelledby="pageTitle">
+        <p class="eyebrow"><span aria-hidden="true"></span>A very silly photo toy</p>
+        <h1 id="pageTitle">Kirkify<br><span class="accent">yourself.</span></h1>
+        <p class="lede">Drop in a photo. Every face comes back as Kirk. That's the whole trick.</p>
+        <p class="fineprint">Free · No sign-up · JPEG, PNG or WebP · 10 MB max</p>
+
+        <figure class="reference">
+          <img src="/bg-kirk.jpg" alt="The Kirk reference photo" width="474" height="553" loading="lazy">
+          <figcaption>
+            <strong>The Kirk in question.</strong>
+            <span>Accept no substitutes.</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="workspace" id="workspace" aria-label="Kirkify your photo">
+        <div class="tool" id="uploadPanel">
+          <div class="panel-head">
+            <div class="panel-title">
+              <p class="step">Kirk-O-Matic</p>
+              <h2>Add a photo</h2>
+            </div>
+            <span class="tag">10 MB max</span>
+          </div>
+
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+
+          <button class="dropzone" id="dropZone" type="button" aria-label="Upload a photo" aria-describedby="dropHint">
+            <span class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M12 16V4"/>
+                <path d="m7 9 5-5 5 5"/>
+                <path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>
+              </svg>
+            </span>
+            <span class="dropzone-title">Drop a photo here</span>
+            <span class="dropzone-sub">or <span class="dropzone-link">browse your files</span></span>
+            <span class="dropzone-hint" id="dropHint">JPEG, PNG or WebP</span>
+          </button>
+
+          <div class="preview" id="preview" hidden>
+            <div class="preview-photo">
+              <img class="preview-img" id="previewImage" alt="Preview of the selected photo">
+            </div>
+            <div class="preview-bar">
+              <div class="preview-meta">
+                <p class="preview-name" id="fileName"></p>
+                <p class="preview-size" id="fileMeta"></p>
+              </div>
+              <button class="remove-btn" id="removeBtn" type="button" aria-label="Remove selected photo">Remove</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="uploadBtn" type="button" disabled aria-describedby="uploadHelp">
+            <span class="spinner" id="btnSpinner" aria-hidden="true" hidden></span>
+            <span id="btnText">Kirkify me</span>
+          </button>
+          <p class="microcopy" id="uploadHelp">Uploads are deleted after processing.</p>
+          <p class="status-msg" id="statusMsg" role="status" aria-live="polite"></p>
+          <p class="error-msg" id="errorMsg" role="alert" hidden></p>
+        </div>
+
+        <div class="tool result-tool" id="resultSection" hidden>
+          <div class="panel-head">
+            <div class="panel-title">
+              <p class="step">All done</p>
+              <h2 id="resultTitle" tabindex="-1">Meet the new you.</h2>
+            </div>
+            <span class="tag tag-done">Kirkified</span>
+          </div>
+
+          <figure class="result-frame" id="resultFrame">
+            <div class="compare">
+              <img id="resultImage" alt="Your photo with every face replaced by Kirk" decoding="async">
+              <div class="compare-before" id="compareBefore" aria-hidden="true">
+                <img id="originalImage" alt="" decoding="async">
+              </div>
+              <span class="compare-divider" aria-hidden="true"><span class="compare-knob">↔</span></span>
+            </div>
+            <figcaption class="compare-caption" id="compareCaption">
+              <span>Before</span>
+              <input class="compare-slider" id="compareSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Compare the original photo with the kirkified photo" aria-valuetext="50% original photo">
+              <span>After</span>
+            </figcaption>
+          </figure>
+          <p class="compare-hint" id="compareHint">Drag the slider to compare.</p>
+
+          <div class="result-actions">
+            <a class="btn btn-primary" id="downloadBtn" href="#" download="kirkified.jpg">Download</a>
+            <button class="btn btn-secondary" id="newImageBtn" type="button">Try another</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <p>KIRKIFY.ME — a silly photo toy. Uploads self-destruct. <a href="/privacy.html">Privacy</a></p>
+    </footer>
+  </main>
+
+  <noscript>
+    <p class="shell noscript-note">
+      Kirkify needs JavaScript to upload and compare photos. Enable it and reload.
+    </p>
+  </noscript>
+
+  <audio id="bgAudio" src="/bg.mp3" loop preload="none" hidden></audio>
+</body>
+</html>

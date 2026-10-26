@@ -1,0 +1,9 @@
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+onnxruntime==1.19.2
+onnx==1.23.2
+insightface==0.7.3
+scipy==1.17.1
+albumentations==2.0.8
+# insightface pulls Pillow; kirkifier.py uses it to read image headers before
+# decoding, so oversized files are rejected without allocating their pixels.

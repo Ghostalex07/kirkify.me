@@ -1,0 +1,46 @@
+# Version control and editor noise
+.git
+.github
+.gitignore
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+.nvmrc
+.editorconfig
+
+# Dependencies and build output
+node_modules
+npm-debug.log*
+__pycache__
+*.py[cod]
+.venv
+*.egg-info
+build
+dist
+wheels
+
+# Local models and runtime data (downloaded/copied inside the build instead)
+inswapper_128.onnx
+.insightface
+uploads
+*.onnx
+
+# Docs, tests and local-only files
+test
+README.md
+LICENSE.md
+AGENTS.md
+.agents
+skills-lock.json
+.better-web-ui.md
+eslint.config.js
+coverage
+Dockerfile
+docker-compose.yml
+.dockerignore
+.env
+.env.*
+*.log
+.ruff_cache
+.pytest_cache

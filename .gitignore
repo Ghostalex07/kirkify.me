@@ -1,0 +1,40 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Node and test output
+node_modules/
+coverage/
+.eslintcache
+
+# Local models and runtime data
+uv.lock
+inswapper_128.onnx
+.insightface/
+uploads/
+*.log
+
+# Secrets
+.env
+.env.*
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local AI/design tooling (not part of the app)
+.agents/
+skills-lock.json
+.better-web-ui.md
+AGENTS.md

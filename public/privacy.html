@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy — Kirkify</title>
+  <meta name="description" content="How Kirkify handles uploaded photos, generated results and technical logs.">
+  <meta name="theme-color" content="#f7f4ee">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://kirkify.me/privacy.html">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell legal-shell header-inner">
+      <a class="brand" href="/" aria-label="kirkify.me home">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <span class="brand-text">kirkify<span class="brand-dot">.me</span></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="shell legal-page" tabindex="-1">
+    <p class="eyebrow"><span aria-hidden="true"></span>The boring part</p>
+    <h1>Privacy, but short.</h1>
+    <p>Kirkify is a small photo toy. You upload a photo, the server runs a face swap, and you get a result. No account, no newsletter, no tracking pixels.</p>
+
+    <h2>What happens to your photo</h2>
+    <ul>
+      <li>Your upload is written to a private temporary directory.</li>
+      <li>The Python worker reads it and writes the Kirkified result.</li>
+      <li>The temporary upload is deleted after processing. If processing times out, the cleanup job removes it later.</li>
+      <li>The generated result is kept temporarily so you can download or compare it. It is deleted by the same cleanup job.</li>
+    </ul>
+
+    <h2>Who can see the result</h2>
+    <p>Result files have random names, but anyone with the exact result URL could open it while the file exists. Don't upload anything you would not want a stranger to see if the link leaked.</p>
+
+    <h2>Logs and rate limiting</h2>
+    <p>The server keeps short technical logs (request ID, path, status and timing) and uses your IP address in memory to rate-limit uploads. There are no advertising cookies, analytics scripts, or third-party trackers on this site.</p>
+
+    <h2>Your responsibility</h2>
+    <p>Only upload photos you have permission to use. Don't use Kirkify to harass, impersonate, or misrepresent someone. The output is a joke image, not evidence that anything happened.</p>
+
+    <h2>Changes</h2>
+    <p>This note may change if the site changes. The current version is the one served at this URL.</p>
+
+    <a class="back-link" href="/">← Back to the tool</a>
+  </main>
+
+  <footer class="site-footer shell legal-shell">
+    <p>KIRKIFY.ME — a silly photo toy. Uploads self-destruct.</p>
+  </footer>
+</body>
+</html>

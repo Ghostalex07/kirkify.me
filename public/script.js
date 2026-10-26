@@ -1,0 +1,638 @@
+/*
+ * kirkify.me — front-end controller.
+ * Plain ES2019+ in an IIFE: no globals, no inline handlers, no build step.
+ */
+(() => {
+  'use strict';
+
+  const MAX_BYTES = 10 * 1024 * 1024;
+  const UPLOAD_TIMEOUT_MS = 45 * 1000;
+  const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  const OUTPUT_PATH_PATTERN = /^\/uploads\/output\/[A-Za-z0-9._-]+$/;
+
+  const els = {
+    layout: document.getElementById('main'),
+    workspace: document.getElementById('workspace'),
+    uploadPanel: document.getElementById('uploadPanel'),
+    resultSection: document.getElementById('resultSection'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultFrame: document.getElementById('resultFrame'),
+    resultImage: document.getElementById('resultImage'),
+    originalImage: document.getElementById('originalImage'),
+    compareSlider: document.getElementById('compareSlider'),
+    compareCaption: document.getElementById('compareCaption'),
+    compareHint: document.getElementById('compareHint'),
+    downloadBtn: document.getElementById('downloadBtn'),
+    newImageBtn: document.getElementById('newImageBtn'),
+    dropZone: document.getElementById('dropZone'),
+    fileInput: document.getElementById('fileInput'),
+    preview: document.getElementById('preview'),
+    previewImage: document.getElementById('previewImage'),
+    fileName: document.getElementById('fileName'),
+    fileMeta: document.getElementById('fileMeta'),
+    removeBtn: document.getElementById('removeBtn'),
+    uploadBtn: document.getElementById('uploadBtn'),
+    btnText: document.getElementById('btnText'),
+    btnSpinner: document.getElementById('btnSpinner'),
+    errorMsg: document.getElementById('errorMsg'),
+    statusMsg: document.getElementById('statusMsg'),
+    soundToggle: document.getElementById('soundToggle'),
+    trackSelect: document.getElementById('trackSelect'),
+    bgAudio: document.getElementById('bgAudio')
+  };
+
+  const state = {
+    file: null,
+    previewUrl: null,
+    uploading: false,
+    controller: null
+  };
+
+  let dragDepth = 0;
+
+  /* ---------------------------------------------------------------------- */
+  /* Boot                                                                   */
+  /* ---------------------------------------------------------------------- */
+
+  function init() {
+    if (!els.workspace || !els.dropZone || !els.fileInput || !els.uploadBtn) {
+      return;
+    }
+
+    els.dropZone.addEventListener('click', openFilePicker);
+    els.fileInput.addEventListener('change', onFileChange);
+    els.removeBtn.addEventListener('click', onRemoveClick);
+    els.uploadBtn.addEventListener('click', submitUpload);
+    els.newImageBtn.addEventListener('click', resetFlow);
+
+    els.dropZone.addEventListener('dragenter', onDragEnter);
+    els.dropZone.addEventListener('dragover', onDragOver);
+    els.dropZone.addEventListener('dragleave', onDragLeave);
+    els.dropZone.addEventListener('drop', onDrop);
+    els.dropZone.addEventListener('dragend', clearDragState);
+
+    document.addEventListener('dragover', preventPageDrop);
+    document.addEventListener('drop', preventPageDrop);
+
+    els.resultImage.addEventListener('load', onResultLoad);
+    els.resultImage.addEventListener('error', onResultError);
+
+    if (els.compareSlider) {
+      els.compareSlider.addEventListener('input', () => {
+        setCompare(els.compareSlider.value);
+      });
+    }
+
+    window.addEventListener('pagehide', onPageHide);
+
+    initSound();
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* File selection                                                         */
+  /* ---------------------------------------------------------------------- */
+
+  function openFilePicker() {
+    if (!state.uploading) {
+      els.fileInput.click();
+    }
+  }
+
+  function onFileChange() {
+    const file = els.fileInput.files && els.fileInput.files[0];
+    // Reset immediately so choosing the same file again still fires "change".
+    els.fileInput.value = '';
+    if (file) {
+      selectFile(file);
+    }
+  }
+
+  function selectFile(file) {
+    const problem = validateFile(file);
+    if (problem) {
+      showFileError(problem);
+      return;
+    }
+
+    clearError();
+    setPreview(file);
+  }
+
+  function validateFile(file) {
+    if (!file) {
+      return 'No file selected. Choose a photo to continue.';
+    }
+
+    if (!ALLOWED_TYPES.has(file.type)) {
+      return 'That file type is not supported. Choose a JPEG, PNG, or WebP image.';
+    }
+
+    if (file.size === 0) {
+      return 'That file looks empty. Choose another photo.';
+    }
+
+    if (file.size > MAX_BYTES) {
+      return 'That photo is ' + formatBytes(file.size) + '. The limit is 10 MB, so try a smaller one.';
+    }
+
+    return '';
+  }
+
+  function setPreview(file) {
+    revokePreviewUrl();
+
+    state.file = file;
+    state.previewUrl = URL.createObjectURL(file);
+
+    els.previewImage.src = state.previewUrl;
+    els.previewImage.alt = 'Preview of ' + file.name;
+    els.fileName.textContent = file.name;
+    els.fileName.title = file.name;
+    els.fileMeta.textContent = formatBytes(file.size) + ' \u00b7 ' + formatType(file);
+    els.dropZone.hidden = true;
+    els.preview.hidden = false;
+    els.uploadBtn.disabled = false;
+    els.removeBtn.disabled = false;
+    els.statusMsg.textContent = '';
+  }
+
+  function onRemoveClick() {
+    if (state.uploading) {
+      return;
+    }
+    clearSelection(true);
+    clearError();
+    els.statusMsg.textContent = '';
+  }
+
+  function clearSelection(moveFocus) {
+    revokePreviewUrl();
+    state.file = null;
+
+    els.fileInput.value = '';
+    els.preview.hidden = true;
+    els.previewImage.removeAttribute('src');
+    els.previewImage.alt = '';
+    els.fileName.textContent = '';
+    els.fileName.removeAttribute('title');
+    els.fileMeta.textContent = '';
+    els.dropZone.hidden = false;
+    els.uploadBtn.disabled = true;
+    els.removeBtn.disabled = true;
+
+    if (moveFocus) {
+      els.dropZone.focus();
+    }
+  }
+
+  function revokePreviewUrl() {
+    if (state.previewUrl) {
+      URL.revokeObjectURL(state.previewUrl);
+      state.previewUrl = null;
+    }
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Drag & drop                                                            */
+  /* ---------------------------------------------------------------------- */
+
+  function hasFiles(event) {
+    const transfer = event.dataTransfer;
+    if (!transfer) {
+      return false;
+    }
+    return Array.prototype.indexOf.call(transfer.types || [], 'Files') !== -1;
+  }
+
+  function onDragEnter(event) {
+    if (!hasFiles(event) || state.uploading) {
+      return;
+    }
+    event.preventDefault();
+    dragDepth += 1;
+    els.dropZone.classList.add('is-dragging');
+  }
+
+  function onDragOver(event) {
+    if (!hasFiles(event) || state.uploading) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+  }
+
+  function onDragLeave(event) {
+    if (!hasFiles(event)) {
+      return;
+    }
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) {
+      els.dropZone.classList.remove('is-dragging');
+    }
+  }
+
+  function onDrop(event) {
+    if (!hasFiles(event)) {
+      return;
+    }
+    event.preventDefault();
+    clearDragState();
+
+    if (state.uploading) {
+      return;
+    }
+
+    const files = event.dataTransfer && event.dataTransfer.files;
+    if (files && files.length > 0) {
+      selectFile(files[0]);
+    }
+  }
+
+  function clearDragState() {
+    dragDepth = 0;
+    els.dropZone.classList.remove('is-dragging');
+  }
+
+  function preventPageDrop(event) {
+    if (hasFiles(event)) {
+      event.preventDefault();
+    }
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Upload                                                                 */
+  /* ---------------------------------------------------------------------- */
+
+  async function submitUpload() {
+    if (state.uploading || !state.file) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, UPLOAD_TIMEOUT_MS);
+
+    state.controller = controller;
+    clearError();
+    setUploading(true);
+    setStatus('Kirkifying your photo. This can take a few seconds.');
+
+    try {
+      const formData = new FormData();
+      formData.append('image', state.file, state.file.name);
+
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+        headers: { Accept: 'application/json' },
+        signal: controller.signal
+      });
+
+      const payload = await readJson(response);
+
+      if (!response.ok || !payload || payload.success !== true) {
+        throw new Error(serverMessage(payload, response.status));
+      }
+
+      if (typeof payload.outputPath !== 'string' || !OUTPUT_PATH_PATTERN.test(payload.outputPath)) {
+        throw new Error('The server returned an unexpected response. Please try again.');
+      }
+
+      showResult(payload.outputPath, payload.originalName);
+      setStatus('Done. Your kirkified photo is ready.');
+    } catch (error) {
+      setStatus('');
+      showError(describeError(error, timedOut));
+      console.error('Upload failed:', error);
+    } finally {
+      window.clearTimeout(timer);
+      state.controller = null;
+      setUploading(false);
+    }
+  }
+
+  function serverMessage(payload, status) {
+    if (payload && typeof payload.error === 'string' && payload.error.trim()) {
+      return payload.error.trim();
+    }
+    return 'The server returned an error (' + status + '). Please try again.';
+  }
+
+  function describeError(error, timedOut) {
+    if (timedOut) {
+      return 'The upload timed out after 45 seconds. Please try again.';
+    }
+    if (error && error.name === 'AbortError') {
+      return 'The upload was cancelled. Please try again.';
+    }
+    if (error instanceof TypeError) {
+      return 'Could not reach the server. Check your connection and try again.';
+    }
+    if (error && typeof error.message === 'string' && error.message.trim()) {
+      return error.message;
+    }
+    return 'Something went wrong. Please try again.';
+  }
+
+  async function readJson(response) {
+    try {
+      const text = await response.text();
+      if (!text) {
+        return null;
+      }
+      return JSON.parse(text);
+    } catch (error) {
+      return null; // Non-JSON error pages are handled with a status fallback.
+    }
+  }
+
+  function setUploading(isUploading) {
+    state.uploading = isUploading;
+
+    if (isUploading) {
+      els.uploadPanel.setAttribute('aria-busy', 'true');
+    } else {
+      els.uploadPanel.removeAttribute('aria-busy');
+    }
+
+    els.uploadBtn.disabled = isUploading || !state.file;
+    els.removeBtn.disabled = isUploading;
+    els.btnSpinner.hidden = !isUploading;
+    els.btnText.textContent = isUploading ? 'Kirkifying\u2026' : 'Kirkify me';
+  }
+
+  function showResult(outputPath, originalName) {
+    const hasOriginal = Boolean(state.previewUrl);
+
+    els.resultImage.src = outputPath;
+    els.resultImage.alt = 'Your photo with every face replaced by Kirk';
+    els.downloadBtn.href = outputPath;
+    els.downloadBtn.download = buildDownloadName(originalName);
+    els.resultFrame.classList.add('is-loading');
+
+    if (els.originalImage) {
+      if (hasOriginal) {
+        els.originalImage.src = state.previewUrl;
+      } else {
+        els.originalImage.removeAttribute('src');
+      }
+    }
+
+    els.resultFrame.classList.toggle('no-compare', !hasOriginal);
+    if (els.compareCaption) els.compareCaption.hidden = !hasOriginal;
+    if (els.compareHint) els.compareHint.hidden = !hasOriginal;
+    if (hasOriginal) setCompare(50);
+
+    els.uploadPanel.hidden = true;
+    els.resultSection.hidden = false;
+    els.layout.classList.add('has-result');
+
+    if (els.resultImage.complete && els.resultImage.naturalWidth > 0) {
+      onResultLoad();
+    }
+
+    els.resultTitle.focus();
+  }
+
+  function setCompare(rawValue) {
+    if (!els.resultFrame || !els.compareSlider) {
+      return;
+    }
+
+    const parsed = Number(rawValue);
+    const value = Number.isFinite(parsed)
+      ? Math.min(100, Math.max(0, parsed))
+      : 50;
+
+    els.resultFrame.style.setProperty('--pos', value + '%');
+    els.compareSlider.value = String(value);
+    els.compareSlider.setAttribute(
+      'aria-valuetext',
+      value + '% of the original photo visible'
+    );
+  }
+
+  function onResultLoad() {
+    els.resultFrame.classList.remove('is-loading');
+  }
+
+  function onResultError() {
+    if (els.resultSection.hidden) {
+      return;
+    }
+    els.resultFrame.classList.remove('is-loading');
+    setStatus('');
+    showError('The result image could not be loaded. Please try again.');
+  }
+
+  function buildDownloadName(originalName) {
+    const raw = typeof originalName === 'string' ? originalName : '';
+    const stem = raw
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^\w.-]+/g, '-')
+      .replace(/^[-.]+|[-.]+$/g, '')
+      .slice(0, 48);
+    return 'kirkified-' + (stem || 'photo') + '.jpg';
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Reset                                                                  */
+  /* ---------------------------------------------------------------------- */
+
+  function resetFlow() {
+    setUploading(false);
+    clearSelection(false);
+    clearError();
+    setStatus('');
+
+    els.resultImage.removeAttribute('src');
+    els.resultImage.alt = '';
+    els.resultFrame.classList.remove('is-loading');
+    els.resultFrame.classList.remove('no-compare');
+    els.resultFrame.style.removeProperty('--pos');
+    if (els.originalImage) els.originalImage.removeAttribute('src');
+    if (els.compareCaption) els.compareCaption.hidden = false;
+    if (els.compareHint) els.compareHint.hidden = false;
+    if (els.compareSlider) {
+      els.compareSlider.value = '50';
+      els.compareSlider.setAttribute(
+        'aria-valuetext',
+        '50% of the original photo visible'
+      );
+    }
+    els.downloadBtn.removeAttribute('href');
+    els.downloadBtn.download = 'kirkified.jpg';
+
+    els.resultSection.hidden = true;
+    els.uploadPanel.hidden = false;
+    els.layout.classList.remove('has-result');
+    els.dropZone.focus();
+  }
+
+  function onPageHide() {
+    if (state.controller) {
+      state.controller.abort();
+    }
+    // Keep the preview object URL alive while a result is on screen so that a
+    // restored (bfcache) page can still render the before/after comparison.
+    if (els.resultSection && !els.resultSection.hidden) {
+      return;
+    }
+    revokePreviewUrl();
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Feedback                                                               */
+  /* ---------------------------------------------------------------------- */
+
+  function showError(message) {
+    els.errorMsg.textContent = message;
+    els.errorMsg.hidden = false;
+  }
+
+  function showFileError(message) {
+    showError(message);
+    els.dropZone.setAttribute('aria-invalid', 'true');
+    els.dropZone.setAttribute('aria-describedby', 'dropHint errorMsg');
+  }
+
+  function clearError() {
+    els.errorMsg.textContent = '';
+    els.errorMsg.hidden = true;
+    els.dropZone.removeAttribute('aria-invalid');
+    els.dropZone.setAttribute('aria-describedby', 'dropHint');
+  }
+
+  function setStatus(message) {
+    els.statusMsg.textContent = message;
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Background music                                                       */
+  /* ---------------------------------------------------------------------- */
+
+  function initSound() {
+    const audio = els.bgAudio;
+    const button = els.soundToggle;
+    const select = els.trackSelect;
+
+    if (!audio || !button) {
+      return;
+    }
+
+    let userToggled = false;
+    audio.volume = 0.25;
+
+    function trackName() {
+      if (!select || select.selectedIndex < 0) {
+        return 'background music';
+      }
+      return select.options[select.selectedIndex].text.trim() || 'background music';
+    }
+
+    function sync() {
+      const audible = !audio.paused && !audio.muted;
+      const name = trackName();
+      const label = audible ? `Pause ${name}` : `Play ${name}`;
+      button.setAttribute('aria-pressed', String(audible));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    }
+
+    function tryPlay() {
+      try {
+        const attempt = audio.play();
+        if (attempt && typeof attempt.catch === 'function') {
+          attempt.catch(sync);
+        }
+      } catch (error) {
+        sync();
+      }
+    }
+
+    button.addEventListener('click', () => {
+      userToggled = true;
+
+      if (audio.paused) {
+        audio.muted = false;
+        tryPlay();
+      } else {
+        audio.muted = !audio.muted;
+      }
+
+      sync();
+    });
+
+    if (select) {
+      select.addEventListener('change', () => {
+        if (!select.value) {
+          return;
+        }
+        userToggled = true;
+        audio.muted = false;
+        audio.src = select.value;
+        tryPlay();
+        sync();
+      });
+    }
+
+    ['play', 'pause', 'volumechange'].forEach((name) => {
+      audio.addEventListener(name, sync);
+    });
+
+    function attemptAutoplay() {
+      const connection = navigator.connection;
+      if (userToggled || document.visibilityState !== 'visible') {
+        return;
+      }
+      if (connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ''))) {
+        return;
+      }
+      tryPlay();
+    }
+
+    if (document.readyState === 'complete') {
+      attemptAutoplay();
+    } else {
+      window.addEventListener('load', attemptAutoplay, { once: true });
+    }
+
+    sync();
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Formatting                                                             */
+  /* ---------------------------------------------------------------------- */
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) {
+      return bytes + ' B';
+    }
+    const kilobytes = bytes / 1024;
+    if (kilobytes < 1024) {
+      return (kilobytes < 10 ? kilobytes.toFixed(1) : String(Math.round(kilobytes))) + ' KB';
+    }
+    return (kilobytes / 1024).toFixed(1) + ' MB';
+  }
+
+  function formatType(file) {
+    const subtype = file.type.split('/')[1] || '';
+    if (!subtype) {
+      return 'Image';
+    }
+    return subtype === 'jpeg' ? 'JPEG' : subtype.toUpperCase();
+  }
+
+  /* ---------------------------------------------------------------------- */
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
