@@ -39,7 +39,9 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
       }
 
       const requestId = crypto.randomUUID();
-      const outputFilename = `kirkified_${requestId}.jpg`;
+      const effect = req.body && req.body.effect === 'beast' ? 'beast' : 'kirk';
+      const prefix = effect === 'beast' ? 'mrbeastified' : 'kirkified';
+      const outputFilename = `${prefix}_${requestId}.jpg`;
       outputPath = path.join(config.outputDir, outputFilename);
 
       await fsp.mkdir(config.outputDir, { recursive: true });
@@ -48,9 +50,10 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
         name: originalName,
         bytes: req.file.size,
         imageType,
+        effect,
       });
 
-      await engine.request({ requestId, targetPath: inputPath, outputPath });
+      await engine.request({ requestId, targetPath: inputPath, outputPath, effect });
 
       res.json({
         success: true,

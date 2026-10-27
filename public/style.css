@@ -1001,6 +1001,34 @@ h1 {
   }
 }
 
+.effect-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.effect-label {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.effect-select {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+
+.effect-select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
 @media (max-width: 380px) {
   .brand-text {
     font-size: 17px;

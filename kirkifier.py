@@ -17,6 +17,7 @@ BASE_DIR = Path(__file__).resolve().parent
 TEMP_DIR = (BASE_DIR / "uploads" / "temp").resolve()
 OUTPUT_DIR = (BASE_DIR / "uploads" / "output").resolve()
 KIRKS_DIR = BASE_DIR / "kirks"
+BEASTS_DIR = BASE_DIR / "beasts"
 
 INSIGHTFACE_HOME = Path(
     os.environ.get("INSIGHTFACE_HOME", Path.home() / ".insightface")
@@ -81,28 +82,37 @@ def initialize_models():
     return detector, recognizer, swapper
 
 
-def load_kirk_faces(recognizer: FaceAnalysis):
-    """Decode and detect the Kirk faces once, at startup, instead of per request."""
-    kirk_faces = []
+def load_faces_from_dir(recognizer: FaceAnalysis, directory: Path, prefix: str):
+    faces = []
 
     for index in range(3):
-        path = KIRKS_DIR / f"kirk_{index}.jpg"
+        path = directory / f"{prefix}_{index}.jpg"
         image = imread(str(path))
         if image is None:
             print(f"warning: could not read {path}", file=sys.stderr)
             continue
 
-        faces = recognizer.get(image, max_num=1)
-        if not faces:
+        detected = recognizer.get(image, max_num=1)
+        if not detected:
             print(f"warning: no face detected in {path}", file=sys.stderr)
             continue
 
-        kirk_faces.append(faces[0])
+        faces.append(detected[0])
 
+    return faces
+
+
+def load_kirk_faces(recognizer: FaceAnalysis):
+    """Decode and detect the Kirk faces once, at startup, instead of per request."""
+    kirk_faces = load_faces_from_dir(recognizer, KIRKS_DIR, "kirk")
     if not kirk_faces:
         raise RuntimeError("No usable Kirk source images found")
-
     return kirk_faces
+
+
+def load_beast_faces(recognizer: FaceAnalysis):
+    beast_faces = load_faces_from_dir(recognizer, BEASTS_DIR, "beast")
+    return beast_faces
 
 
 def read_target_image(path: Path):
@@ -143,20 +153,26 @@ def read_target_image(path: Path):
     return image
 
 
-def kirkify(target_image_path: Path, output_path: Path, detector, swapper, kirk_faces):
+def swap_faces(
+    target_image_path: Path, output_path: Path, detector, swapper, source_faces
+):
     image = read_target_image(target_image_path)
 
     faces = detector.get(image)
     if not faces:
         raise ValueError("NO_FACES_DETECTED")
 
-    kirk_face = choice(kirk_faces)
+    source_face = choice(source_faces)
     result = image
     for face in faces:
-        result = swapper.get(result, face, kirk_face, paste_back=True)
+        result = swapper.get(result, face, source_face, paste_back=True)
 
     if not imwrite(str(output_path), result):
         raise ValueError("WRITE_FAILED")
+
+
+def kirkify(target_image_path: Path, output_path: Path, detector, swapper, kirk_faces):
+    swap_faces(target_image_path, output_path, detector, swapper, kirk_faces)
 
 
 def resolve_inside(base: Path, raw_path) -> Path:
@@ -171,7 +187,7 @@ def resolve_inside(base: Path, raw_path) -> Path:
     return resolved
 
 
-def handle_request(line: str, detector, swapper, kirk_faces):
+def handle_request(line: str, detector, swapper, kirk_faces, beast_faces):
     request_id = None
 
     try:
@@ -183,11 +199,17 @@ def handle_request(line: str, detector, swapper, kirk_faces):
 
         target_path = resolve_inside(TEMP_DIR, request.get("target_path"))
         output_path = resolve_inside(OUTPUT_DIR, request.get("output_path"))
+        effect = request.get("effect") or "kirk"
 
         if not target_path.is_file():
             raise ValueError("TARGET_NOT_FOUND")
 
-        kirkify(target_path, output_path, detector, swapper, kirk_faces)
+        if effect == "beast":
+            if not beast_faces:
+                raise ValueError("PROCESSING_FAILED")
+            swap_faces(target_path, output_path, detector, swapper, beast_faces)
+        else:
+            swap_faces(target_path, output_path, detector, swapper, kirk_faces)
         print(json.dumps({"status": "ok", "request_id": request_id}), flush=True)
     except Exception as error:
         code = str(error) if str(error) in KNOWN_ERROR_CODES else "PROCESSING_FAILED"
@@ -204,6 +226,7 @@ def main():
     with suppress_output():
         detector, recognizer, swapper = initialize_models()
         kirk_faces = load_kirk_faces(recognizer)
+        beast_faces = load_beast_faces(recognizer)
 
     # Used by the Docker build / direct setup to warm the model cache.
     if len(sys.argv) > 1 and sys.argv[1] == "init":
@@ -216,7 +239,7 @@ def main():
         line = line.strip()
         if not line:
             continue
-        handle_request(line, detector, swapper, kirk_faces)
+        handle_request(line, detector, swapper, kirk_faces, beast_faces)
 
 
 if __name__ == "__main__":

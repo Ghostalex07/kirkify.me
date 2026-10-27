@@ -1,7 +1,8 @@
-# Kirkify.me
+# Facemix
 
-Upload a photo and every face in it is replaced with Kirk's. It is a joke site,
-but the plumbing (queue, worker, cleanup, container) is production-shaped.
+Upload a photo and every face in it gets swapped with the effect you pick
+(Kirk or MrBeast). It is a joke site, but the plumbing (queue, worker,
+cleanup, container) is production-shaped.
 
 > **Original project:** [Kirkify.me](https://github.com/dylanoonk/kirkify.me)
 > was created by **Dylan Oonk** and is MIT licensed. This repository is a

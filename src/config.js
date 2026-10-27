@@ -123,13 +123,13 @@ function loadConfig(env = process.env, overrides = {}) {
     trustProxy: readTrustProxy(env),
     logLevel: env.LOG_LEVEL || (isProduction ? 'info' : 'debug'),
     messages: {
-      generic: env.GENERIC_ERROR_MESSAGE || 'Kirkification failed. Please try again.',
+      generic: env.GENERIC_ERROR_MESSAGE || 'Swap failed. Please try again.',
       noFaces:
         env.NO_FACES_DETECTED_ERROR_MESSAGE ||
         'No faces detected in the image. Try a different photo.',
       unsupported: 'Unsupported image format. Use a JPEG, PNG, or WebP file.',
       imageTooLarge: 'Image dimensions are too large. Please use a smaller photo.',
-      timeout: 'Kirkification timed out. Please try again.',
+      timeout: 'Swap timed out. Please try again.',
       engineRestarting: 'The kirkifier is restarting. Try again in a few seconds.',
       warmingUp: 'The kirkifier is still warming up. Try again in a few seconds.',
       busy: 'The kirkifier is busy. Try again shortly.',

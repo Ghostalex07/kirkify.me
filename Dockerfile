@@ -112,6 +112,7 @@ COPY --chown=node:node package.json server.js kirkifier.py ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node public ./public
 COPY --chown=node:node kirks ./kirks
+COPY --chown=node:node beasts ./beasts
 
 RUN mkdir -p /app/uploads/temp /app/uploads/output \
     && chown -R node:node /app/uploads

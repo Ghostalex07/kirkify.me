@@ -106,7 +106,7 @@ class KirkEngine extends EventEmitter {
    * Queue one job. Resolves with the engine response or rejects with an
    * EngineError whose `code` is either ENGINE_* or the Python error code.
    */
-  request({ requestId, targetPath, outputPath }) {
+  request({ requestId, targetPath, outputPath, effect = 'kirk' }) {
     if (!this.child || this.child.stdin.destroyed || this.child.stdin.writableEnded || this._closed) {
       return Promise.reject(new EngineError('Kirkifier is not running', 'ENGINE_EXITED'));
     }
@@ -121,6 +121,7 @@ class KirkEngine extends EventEmitter {
       request_id: requestId,
       target_path: targetPath,
       output_path: outputPath,
+      effect,
     });
 
     return new Promise((resolve, reject) => {

@@ -38,7 +38,8 @@
     statusMsg: document.getElementById('statusMsg'),
     soundToggle: document.getElementById('soundToggle'),
     trackSelect: document.getElementById('trackSelect'),
-    bgAudio: document.getElementById('bgAudio')
+    bgAudio: document.getElementById('bgAudio'),
+    effectSelect: document.getElementById('effectSelect')
   };
 
   const state = {
@@ -280,11 +281,15 @@
     state.controller = controller;
     clearError();
     setUploading(true);
-    setStatus('Kirkifying your photo. This can take a few seconds.');
+    const effect = els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
+    setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
 
     try {
       const formData = new FormData();
       formData.append('image', state.file, state.file.name);
+      if (els.effectSelect) {
+        formData.append('effect', els.effectSelect.value === 'beast' ? 'beast' : 'kirk');
+      }
 
       const response = await fetch('/api/upload', {
         method: 'POST',
@@ -303,8 +308,9 @@
         throw new Error('The server returned an unexpected response. Please try again.');
       }
 
+      const effect = els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
       showResult(payload.outputPath, payload.originalName);
-      setStatus('Done. Your kirkified photo is ready.');
+      setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : 'Done. Your photo is ready.');
     } catch (error) {
       setStatus('');
       showError(describeError(error, timedOut));
@@ -353,6 +359,7 @@
 
   function setUploading(isUploading) {
     state.uploading = isUploading;
+    const effect = els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
 
     if (isUploading) {
       els.uploadPanel.setAttribute('aria-busy', 'true');
@@ -363,7 +370,7 @@
     els.uploadBtn.disabled = isUploading || !state.file;
     els.removeBtn.disabled = isUploading;
     els.btnSpinner.hidden = !isUploading;
-    els.btnText.textContent = isUploading ? 'Kirkifying\u2026' : 'Kirkify me';
+    els.btnText.textContent = isUploading ? (effect === 'beast' ? 'MrBeastifying\u2026' : 'Swapping\u2026') : (effect === 'beast' ? 'MrBeastify me' : 'Swap faces');
   }
 
   function showResult(outputPath, originalName) {
@@ -437,7 +444,7 @@
       .replace(/[^\w.-]+/g, '-')
       .replace(/^[-.]+|[-.]+$/g, '')
       .slice(0, 48);
-    return 'kirkified-' + (stem || 'photo') + '.jpg';
+    return 'facemix-' + (stem || 'photo') + '.jpg';
   }
 
   /* ---------------------------------------------------------------------- */
@@ -466,7 +473,14 @@
       );
     }
     els.downloadBtn.removeAttribute('href');
-    els.downloadBtn.download = 'kirkified.jpg';
+    els.downloadBtn.download = 'facemix.jpg';
+
+    if (els.resultTitle) {
+      els.resultTitle.textContent = 'Meet the new you.';
+    }
+    if (els.resultImage) {
+      els.resultImage.alt = 'Your photo with faces swapped';
+    }
 
     els.resultSection.hidden = true;
     els.uploadPanel.hidden = false;
