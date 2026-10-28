@@ -1,7 +1,7 @@
 {
-  "name": "kirkify.me",
+  "name": "facemix",
   "version": "1.2.0",
-  "description": "Kirkify.me - upload a photo and replace faces with Kirk",
+  "description": "Facemix - upload a photo and swap faces with Kirk or MrBeast",
   "private": true,
   "main": "server.js",
   "engines": {

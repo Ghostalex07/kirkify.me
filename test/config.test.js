@@ -21,7 +21,7 @@ test('uses safe defaults', () => {
   assert.equal(config.maxPendingRequests, 4);
   assert.equal(config.maxConcurrentUploads, 8);
   assert.equal(config.requestTimeoutMs, 30_000);
-  assert.equal(config.cleanupIntervalMs, config.retentionMs);
+  assert.equal(config.cleanupIntervalMs, 600_000);
   assert.equal(config.trustProxy, false);
   assert.equal(config.logLevel, 'debug');
   assert.equal(config.tempDir, path.join(ROOT, 'uploads', 'temp'));

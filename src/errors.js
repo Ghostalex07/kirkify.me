@@ -27,8 +27,15 @@ function mapEngineError(error, config) {
     case 'ENGINE_EXITED':
     case 'ENGINE_STOPPED':
     case 'ENGINE_STDIN_ERROR':
+    case 'ENGINE_STDIO_ERROR':
     case 'ENGINE_WRITE_FAILED':
+    case 'ENGINE_SPAWN_ERROR':
+    case 'ENGINE_STUCK':
       return new AppError(503, error.code, config.messages.engineRestarting);
+    case 'INVALID_EFFECT':
+      return new AppError(400, error.code, config.messages.invalidEffect);
+    case 'PROCESSING_FAILED':
+      return new AppError(500, error.code, config.messages.generic);
     default:
       return null;
   }

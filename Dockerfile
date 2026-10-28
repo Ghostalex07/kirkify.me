@@ -113,6 +113,7 @@ COPY --chown=node:node src ./src
 COPY --chown=node:node public ./public
 COPY --chown=node:node kirks ./kirks
 COPY --chown=node:node beasts ./beasts
+RUN test -f beasts/beast_0.jpg
 
 RUN mkdir -p /app/uploads/temp /app/uploads/output \
     && chown -R node:node /app/uploads

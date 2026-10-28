@@ -8,13 +8,16 @@ services:
     restart: always
     stop_grace_period: 15s
     ports:
-      - "3000:3000"
+      - "3000:3000"  # Bind to 127.0.0.1:3000:3000 when a reverse proxy runs on the same host.
     volumes:
       # Generated images and in-flight uploads survive container restarts.
       - uploads:/app/uploads
     read_only: true
     tmpfs:
       - /tmp:size=64m
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 256
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -22,11 +25,19 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      MPLCONFIGDIR: /tmp
+      # Behind a trusted reverse proxy, set this to the exact hop count (never
+      # "true", which trusts a client-controlled header).
+      # TRUST_PROXY: 1
       # Uncomment and tune as needed:
       # MAX_PENDING_REQUESTS: 4
       # MAX_CONCURRENT_UPLOADS: 8
+      # MAX_CONCURRENT_UPLOADS_PER_IP: 2
       # RATE_LIMIT_MAX_REQUESTS: 10
       # REQUEST_TIMEOUT_MS: 30000
+      # MAX_IMAGE_PIXELS: 30000000
+      # MAX_OUTPUT_SIDE: 3000
+      # MAX_FACES: 10
     logging:
       driver: json-file
       options:

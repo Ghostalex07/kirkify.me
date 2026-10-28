@@ -37,6 +37,9 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Audit dependencies
+        run: npm audit --omit=dev
+
       - name: Compile Python worker
         run: python3 -m py_compile kirkifier.py
 
@@ -45,7 +48,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: quality
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     steps:
       - name: Checkout
         uses: actions/checkout@v4

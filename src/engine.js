@@ -35,7 +35,7 @@ class KirkEngine extends EventEmitter {
     this.cwd = options.cwd || process.cwd();
     this.env = options.env || process.env;
     this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
-    this.lateResponseGraceMs = options.lateResponseGraceMs ?? 5_000;
+    this.lateResponseGraceMs = options.lateResponseGraceMs ?? 30_000;
     this.logger = options.logger || console;
 
     this.child = null;
@@ -77,6 +77,24 @@ class KirkEngine extends EventEmitter {
       this.ready = false;
       this._rejectAll(new EngineError('Lost connection to kirkifier', 'ENGINE_STDIN_ERROR'));
     });
+
+    for (const [streamName, stream] of [
+      ['stdout', child.stdout],
+      ['stderr', child.stderr],
+    ]) {
+      stream.on('error', (error) => {
+        this.logger.error(`[engine] ${streamName} error: ${error.message}`);
+        this.ready = false;
+        this._rejectAll(
+          new EngineError('Lost connection to kirkifier', 'ENGINE_STDIO_ERROR')
+        );
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // The close handler will finish the shutdown.
+        }
+      });
+    }
 
     const finish = (code, signal, spawnError) => {
       if (this._closed) return;
@@ -138,12 +156,25 @@ class KirkEngine extends EventEmitter {
       entry.timeout = setTimeout(() => {
         entry.timedOut = true;
         entry.timeout = null;
-        // Keep the slot occupied while the worker may still be processing the
-        // job. This prevents the queue gate from admitting work the single
-        // worker cannot handle. Retention cleans the files if the response
-        // never arrives.
+        // Keep the worker slot occupied until the late response arrives. If the
+        // child never answers, kill it so the supervisor can start a clean one
+        // instead of leaving the only worker permanently busy.
         entry.graceTimer = setTimeout(() => {
-          if (this.pending.get(requestId) === entry) this.pending.delete(requestId);
+          if (this.pending.get(requestId) !== entry) return;
+          this.pending.delete(requestId);
+          this.logger.error('[engine] worker did not answer after hard timeout; killing it', {
+            requestId,
+          });
+          if (!this.child) return;
+          this.ready = false;
+          this._rejectAll(
+            new EngineError('Kirkifier became unresponsive', 'ENGINE_STUCK')
+          );
+          try {
+            this.child.kill('SIGKILL');
+          } catch {
+            // The close handler will finish the shutdown.
+          }
         }, this.lateResponseGraceMs);
         if (typeof entry.graceTimer.unref === 'function') entry.graceTimer.unref();
         reject(new EngineError('Kirkifier request timed out', 'ENGINE_TIMEOUT'));
@@ -191,6 +222,7 @@ class KirkEngine extends EventEmitter {
       const finish = () => {
         if (settled) return;
         settled = true;
+        this.stopping = false;
         clearTimeout(timer);
         resolve();
       };

@@ -104,11 +104,12 @@ Dependabot is configured for npm, Docker and GitHub Actions.
 | `MAX_FILE_SIZE_BYTES` | `10485760` | Upload limit (10 MB) |
 | `MAX_PENDING_REQUESTS` | `4` | Jobs queued in the Python worker |
 | `MAX_CONCURRENT_UPLOADS` | `8` | In-flight upload bodies / temp files |
+| `MAX_CONCURRENT_UPLOADS_PER_IP` | `2` | Concurrent uploads per client |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Rate-limit window |
 | `RATE_LIMIT_MAX_REQUESTS` | `10` | Uploads per client per window |
 | `REQUEST_TIMEOUT_MS` | `30000` | Per-job worker timeout |
 | `UPLOAD_RETENTION_MS` | `3600000` | Age at which temp/output files are removed |
-| `CLEANUP_INTERVAL_MS` | same as retention | Cleanup timer interval |
+| `CLEANUP_INTERVAL_MS` | `600000` | Cleanup timer interval (never above retention) |
 | `SHUTDOWN_TIMEOUT_MS` | `12000` | Graceful shutdown deadline |
 | `PYTHON_BIN` | `python3` | Interpreter used to spawn the worker |
 | `INSIGHTFACE_HOME` | `~/.insightface` | Model cache (`buffalo_l`) |
@@ -116,6 +117,8 @@ Dependabot is configured for npm, Docker and GitHub Actions.
 | `INSIGHTFACE_CTX_ID` | `-1` | `-1` = CPU, `>= 0` = GPU id |
 | `MAX_IMAGE_PIXELS` | `30000000` | Decode limit (decompression-bomb guard) |
 | `MAX_OUTPUT_SIDE` | `3000` | Downscale target to this longest side |
+| `MAX_FACES` | `10` | Maximum faces swapped per image |
+| `TIMEOUT_OUTPUT_GRACE_MS` | `60000` | Delay before deleting a timed-out result |
 | `GENERIC_ERROR_MESSAGE` | see `src/config.js` | Message for unexpected failures |
 | `NO_FACES_DETECTED_ERROR_MESSAGE` | see `src/config.js` | Message when no face is found |
 | `FILE_TOO_LARGE_MESSAGE` | see `src/config.js` | Override the 413 message |
@@ -125,11 +128,11 @@ instead of silently disabling a limit.
 
 ## API
 
-`POST /api/upload` — multipart/form-data, field `image` (JPEG, PNG or WebP,
-max 10 MB).
+`POST /api/upload` — multipart/form-data, fields `image` (JPEG, PNG or WebP,
+max 10 MB) and optional `effect` (`kirk` or `beast`).
 
 ```json
-{ "success": true, "outputPath": "/uploads/output/kirkified_<uuid>.jpg", "originalName": "me.jpg" }
+{ "success": true, "outputPath": "/uploads/output/kirkified_<uuid>.jpg", "originalName": "me.jpg" }  (or mrbeastified_<uuid>.jpg)
 ```
 
 Errors return `{ "success": false, "error": "..." }` with `400` (missing or
@@ -184,8 +187,9 @@ header to correlate it with your own traces.
   work at four and rejects the rest with `503`.
 - `inswapper_128.onnx` is downloaded at build time from a public file host. The
   Dockerfile pins its SHA-256, and `INSWAPPER_URL` can point at a mirror.
-- A job that exceeds the timeout keeps running in the worker. Its late output is
-  removed by the hourly cleanup; the HTTP response has already failed.
+- A job that exceeds the timeout keeps running in the worker until the hard
+  grace period expires, then the worker is restarted. Its output is removed
+  shortly afterwards; the HTTP response has already failed.
 - The in-memory rate limiter is per container. Behind a reverse proxy, set
   `TRUST_PROXY` or all clients share one bucket.
 - There is no authentication: results are protected only by unguessable UUID

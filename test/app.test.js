@@ -351,7 +351,7 @@ test('removes the temp file and partial output when the worker fails', async (t)
   assert.deepEqual(await listFiles(config.outputDir), []);
 });
 
-test('keeps temp and output when the worker times out', async (t) => {
+test('deletes the temp file and keeps the partial output briefly when the worker times out', async (t) => {
   const engine = new TimeoutEngine();
   const { baseUrl, config } = await startApp(t, { engine });
   const response = await upload(baseUrl, JPEG);
@@ -361,8 +361,48 @@ test('keeps temp and output when the worker times out', async (t) => {
   assert.match(body.error, /timed out/i);
   assert.equal(body.error.includes('internal detail'), false);
   // The worker may still be reading/writing these paths; retention owns them.
-  assert.equal((await listFiles(config.tempDir)).length, 1);
+  assert.deepEqual(await listFiles(config.tempDir), []);
   assert.equal((await listFiles(config.outputDir)).length, 1);
+});
+
+test('passes the selected effect through to the worker', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl, config } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'beast');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/mrbeastified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests.length, 1);
+  assert.equal(engine.requests[0].effect, 'beast');
+  assert.deepEqual(await listFiles(config.tempDir), []);
+});
+
+test('rejects an unknown effect before contacting the worker', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'dragon');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(body.success, false);
+  assert.equal(engine.requests.length, 0);
 });
 
 test('serves static assets with the documented cache policy', async (t) => {

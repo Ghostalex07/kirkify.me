@@ -30,12 +30,38 @@ function main() {
   let server = null;
   let cleanupJob = null;
   let shuttingDown = false;
+  let restartTimer = null;
+  let restartAttempts = 0;
+
+  function scheduleEngineRestart(reason) {
+    if (shuttingDown || restartTimer) return;
+
+    if (restartAttempts >= 5) {
+      logger.error('worker crashed too many times; giving up', { reason });
+      shutdown('worker-crash-loop', 1);
+      return;
+    }
+
+    const delay = Math.min(30_000, 1_000 * 2 ** restartAttempts);
+    restartAttempts += 1;
+    logger.warn('worker will restart', { reason, delay, attempt: restartAttempts });
+
+    restartTimer = setTimeout(() => {
+      restartTimer = null;
+      if (!shuttingDown) engine.start();
+    }, delay);
+    if (typeof restartTimer.unref === 'function') restartTimer.unref();
+  }
 
   function shutdown(reason, exitCode = 0) {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info('shutting down', { reason, exitCode });
 
+    if (restartTimer) {
+      clearTimeout(restartTimer);
+      restartTimer = null;
+    }
     if (cleanupJob) cleanupJob.stop();
 
     const forceExit = setTimeout(() => {
@@ -72,7 +98,8 @@ function main() {
   });
 
   // Slowloris / stuck-body protection. Keep headersTimeout below requestTimeout.
-  server.requestTimeout = 120_000;
+  // The browser aborts at 45 s, so 60 s leaves a small server-side margin.
+  server.requestTimeout = 60_000;
   server.headersTimeout = 20_000;
   server.keepAliveTimeout = 5_000;
 
@@ -81,11 +108,14 @@ function main() {
     shutdown('server-error', 1);
   });
 
-  engine.on('ready', () => logger.info('worker ready'));
+  engine.on('ready', () => {
+    restartAttempts = 0;
+    logger.info('worker ready');
+  });
   engine.on('exit', ({ code, signal, expected }) => {
     if (expected || shuttingDown) return;
     logger.error('worker exited unexpectedly', { code, signal });
-    shutdown('worker-exit', 1);
+    scheduleEngineRestart('worker-exit');
   });
 
   process.on('SIGTERM', () => shutdown('SIGTERM'));

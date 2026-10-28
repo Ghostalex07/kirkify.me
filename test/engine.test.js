@@ -158,6 +158,21 @@ test('rejects a duplicate request id while the first one is pending', async (t) 
   assert.equal(response.status, 'ok');
 });
 
+test('can be restarted after stop', async (t) => {
+  const engine = await startedEngine(t);
+
+  await engine.stop({ forceKillMs: 200 });
+  assert.equal(engine.ready, false);
+
+  const ready = once(engine, 'ready');
+  engine.start();
+  await ready;
+
+  assert.equal(engine.ready, true);
+  const response = await send(engine, 'ok.jpg');
+  assert.equal(response.status, 'ok');
+});
+
 test('rejects pending work when stopped', async (t) => {
   const engine = await startedEngine(t);
   const pending = send(engine, 'slow.jpg');

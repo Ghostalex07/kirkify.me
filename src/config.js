@@ -13,12 +13,17 @@ const DEFAULTS = Object.freeze({
   maxFileSizeBytes: 10 * MEGABYTE,
   maxPendingRequests: 4,
   maxConcurrentUploads: 8,
+  maxConcurrentUploadsPerIp: 2,
   rateLimitWindowMs: 60_000,
   rateLimitMaxRequests: 10,
   requestTimeoutMs: 30_000,
+  timeoutOutputGraceMs: 60_000,
   retentionMs: 60 * 60 * 1000,
-  cleanupIntervalMs: 60 * 60 * 1000,
+  cleanupIntervalMs: 10 * 60 * 1000,
   shutdownTimeoutMs: 12_000,
+  maxImagePixels: 30_000_000,
+  maxOutputSide: 3000,
+  maxFaces: 10,
   logLevel: 'info',
 });
 
@@ -70,12 +75,41 @@ function loadConfig(env = process.env, overrides = {}) {
     readInteger(env, 'MAX_FILE_SIZE_BYTES', DEFAULTS.maxFileSizeBytes, { min: 1024 });
   const maxFileSizeMb = Math.max(1, Math.round(maxFileSizeBytes / MEGABYTE));
 
+  const requestTimeoutMs = readInteger(env, 'REQUEST_TIMEOUT_MS', DEFAULTS.requestTimeoutMs, {
+    min: 1_000,
+    max: 300_000,
+  });
   const retentionMs = readInteger(env, 'UPLOAD_RETENTION_MS', DEFAULTS.retentionMs, {
-    min: 1_000,
+    min: Math.max(60_000, requestTimeoutMs * 2),
   });
-  const cleanupIntervalMs = readInteger(env, 'CLEANUP_INTERVAL_MS', retentionMs, {
-    min: 1_000,
+  const cleanupIntervalMs = readInteger(
+    env,
+    'CLEANUP_INTERVAL_MS',
+    Math.min(DEFAULTS.cleanupIntervalMs, retentionMs),
+    { min: 1_000, max: retentionMs }
+  );
+  const maxImagePixels = readInteger(
+    env,
+    'MAX_IMAGE_PIXELS',
+    DEFAULTS.maxImagePixels,
+    { min: 1_000_000, max: 100_000_000 }
+  );
+  const maxOutputSide = readInteger(
+    env,
+    'MAX_OUTPUT_SIDE',
+    DEFAULTS.maxOutputSide,
+    { min: 256, max: 10_000 }
+  );
+  const maxFaces = readInteger(env, 'MAX_FACES', DEFAULTS.maxFaces, {
+    min: 1,
+    max: 50,
   });
+  const insightfaceCtxId = readInteger(
+    env,
+    'INSIGHTFACE_CTX_ID',
+    -1,
+    { min: -1, max: 16 }
+  );
 
   return {
     version: pkg.version,
@@ -99,6 +133,12 @@ function loadConfig(env = process.env, overrides = {}) {
       DEFAULTS.maxConcurrentUploads,
       { min: 1, max: 1_000 }
     ),
+    maxConcurrentUploadsPerIp: readInteger(
+      env,
+      'MAX_CONCURRENT_UPLOADS_PER_IP',
+      DEFAULTS.maxConcurrentUploadsPerIp,
+      { min: 1, max: 100 }
+    ),
     rateLimitWindowMs: readInteger(env, 'RATE_LIMIT_WINDOW_MS', DEFAULTS.rateLimitWindowMs, {
       min: 1_000,
     }),
@@ -108,12 +148,18 @@ function loadConfig(env = process.env, overrides = {}) {
       DEFAULTS.rateLimitMaxRequests,
       { min: 1, max: 100_000 }
     ),
-    requestTimeoutMs: readInteger(env, 'REQUEST_TIMEOUT_MS', DEFAULTS.requestTimeoutMs, {
-      min: 1_000,
-      max: 300_000,
-    }),
+    requestTimeoutMs,
+    timeoutOutputGraceMs: readInteger(
+      env,
+      'TIMEOUT_OUTPUT_GRACE_MS',
+      DEFAULTS.timeoutOutputGraceMs,
+      { min: 0, max: 600_000 }
+    ),
     retentionMs,
     cleanupIntervalMs,
+    maxImagePixels,
+    maxOutputSide,
+    maxFaces,
     shutdownTimeoutMs: readInteger(
       env,
       'SHUTDOWN_TIMEOUT_MS',
@@ -135,6 +181,7 @@ function loadConfig(env = process.env, overrides = {}) {
       busy: 'The kirkifier is busy. Try again shortly.',
       rateLimited: 'Too many uploads. Please wait a minute.',
       noFile: 'No file uploaded',
+      invalidEffect: 'Choose a valid effect: Kirk or MrBeast.',
       fileTooLarge:
         env.FILE_TOO_LARGE_MESSAGE || `Image is too large (${maxFileSizeMb} MB maximum).`,
     },
@@ -142,7 +189,24 @@ function loadConfig(env = process.env, overrides = {}) {
       command: env.PYTHON_BIN || 'python3',
       args: [path.join(root, 'kirkifier.py')],
       cwd: root,
-      env: { ...env, PYTHONUNBUFFERED: '1' },
+      env: Object.fromEntries(
+        Object.entries({
+          PATH: env.PATH || process.env.PATH || '',
+          HOME: env.HOME || process.env.HOME || '',
+          LANG: env.LANG || '',
+          LC_ALL: env.LC_ALL || '',
+          TZ: env.TZ || '',
+          MPLCONFIGDIR: env.MPLCONFIGDIR || '',
+          PYTHONUNBUFFERED: '1',
+          PYTHONDONTWRITEBYTECODE: '1',
+          INSIGHTFACE_HOME: env.INSIGHTFACE_HOME,
+          INSWAPPER_MODEL: env.INSWAPPER_MODEL,
+          INSIGHTFACE_CTX_ID: String(insightfaceCtxId),
+          MAX_IMAGE_PIXELS: String(maxImagePixels),
+          MAX_OUTPUT_SIDE: String(maxOutputSide),
+          MAX_FACES: String(maxFaces),
+        }).filter(([, value]) => value !== undefined && value !== '')
+      ),
     },
   };
 }

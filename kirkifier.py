@@ -3,7 +3,6 @@ import os
 import json
 import re
 import traceback
-import warnings
 from pathlib import Path
 from random import choice
 from contextlib import contextmanager
@@ -29,9 +28,12 @@ INSWAPPER_MODEL = Path(
 CTX_ID = int(os.environ.get("INSIGHTFACE_CTX_ID", "-1"))
 MAX_IMAGE_PIXELS = int(os.environ.get("MAX_IMAGE_PIXELS", str(30_000_000)))
 MAX_OUTPUT_SIDE = int(os.environ.get("MAX_OUTPUT_SIDE", "3000"))
+MAX_FACES = int(os.environ.get("MAX_FACES", "10"))
+MAX_SOURCE_IMAGES = 5
 
-# We reject oversized images ourselves right after reading their header.
-warnings.filterwarnings("ignore", category=Image.DecompressionBombWarning)
+# Reject oversized images ourselves right after reading their header, and let
+# Pillow's own decompression-bomb guard act as the backstop.
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 REQUEST_ID_PATTERN = re.compile(r"^[0-9a-fA-F-]{36}$")
 KNOWN_ERROR_CODES = {
@@ -41,20 +43,21 @@ KNOWN_ERROR_CODES = {
     "WRITE_FAILED",
     "INVALID_PATH",
     "INVALID_REQUEST_ID",
+    "INVALID_EFFECT",
     "TARGET_NOT_FOUND",
 }
 
 
 @contextmanager
-def suppress_output():
+def suppress_stdout():
     """Keep third-party library noise away from the JSON protocol on stdout."""
     with open(os.devnull, "w") as null:
-        old_stdout, old_stderr = sys.stdout, sys.stderr
-        sys.stdout, sys.stderr = null, null
+        old_stdout = sys.stdout
+        sys.stdout = null
         try:
             yield
         finally:
-            sys.stdout, sys.stderr = old_stdout, old_stderr
+            sys.stdout = old_stdout
 
 
 def initialize_models():
@@ -84,9 +87,13 @@ def initialize_models():
 
 def load_faces_from_dir(recognizer: FaceAnalysis, directory: Path, prefix: str):
     faces = []
+    paths = sorted(directory.glob(f"{prefix}_*.jpg"))[:MAX_SOURCE_IMAGES]
 
-    for index in range(3):
-        path = directory / f"{prefix}_{index}.jpg"
+    if not paths:
+        print(f"warning: no source images found in {directory}", file=sys.stderr)
+        return faces
+
+    for path in paths:
         image = imread(str(path))
         if image is None:
             print(f"warning: could not read {path}", file=sys.stderr)
@@ -112,6 +119,8 @@ def load_kirk_faces(recognizer: FaceAnalysis):
 
 def load_beast_faces(recognizer: FaceAnalysis):
     beast_faces = load_faces_from_dir(recognizer, BEASTS_DIR, "beast")
+    if not beast_faces:
+        raise RuntimeError("No usable MrBeast source images found")
     return beast_faces
 
 
@@ -138,6 +147,8 @@ def read_target_image(path: Path):
     # OpenCV applies EXIF orientation, so take the final dimensions from the
     # decoded image (PIL reports the unrotated header dimensions).
     height, width = image.shape[:2]
+    if width * height > MAX_IMAGE_PIXELS:
+        raise ValueError("IMAGE_TOO_LARGE")
 
     # The swapper works on 128 px faces: keeping a 24 MP original buys nothing
     # and costs a lot of RAM/CPU. Downscale once, up front.
@@ -158,7 +169,7 @@ def swap_faces(
 ):
     image = read_target_image(target_image_path)
 
-    faces = detector.get(image)
+    faces = detector.get(image, max_num=MAX_FACES)
     if not faces:
         raise ValueError("NO_FACES_DETECTED")
 
@@ -169,10 +180,6 @@ def swap_faces(
 
     if not imwrite(str(output_path), result):
         raise ValueError("WRITE_FAILED")
-
-
-def kirkify(target_image_path: Path, output_path: Path, detector, swapper, kirk_faces):
-    swap_faces(target_image_path, output_path, detector, swapper, kirk_faces)
 
 
 def resolve_inside(base: Path, raw_path) -> Path:
@@ -201,12 +208,13 @@ def handle_request(line: str, detector, swapper, kirk_faces, beast_faces):
         output_path = resolve_inside(OUTPUT_DIR, request.get("output_path"))
         effect = request.get("effect") or "kirk"
 
+        if effect not in ("kirk", "beast"):
+            raise ValueError("INVALID_EFFECT")
+
         if not target_path.is_file():
             raise ValueError("TARGET_NOT_FOUND")
 
         if effect == "beast":
-            if not beast_faces:
-                raise ValueError("PROCESSING_FAILED")
             swap_faces(target_path, output_path, detector, swapper, beast_faces)
         else:
             swap_faces(target_path, output_path, detector, swapper, kirk_faces)
@@ -223,10 +231,11 @@ def handle_request(line: str, detector, swapper, kirk_faces, beast_faces):
 
 
 def main():
-    with suppress_output():
+    with suppress_stdout():
         detector, recognizer, swapper = initialize_models()
         kirk_faces = load_kirk_faces(recognizer)
         beast_faces = load_beast_faces(recognizer)
+        del recognizer
 
     # Used by the Docker build / direct setup to warm the model cache.
     if len(sys.argv) > 1 and sys.argv[1] == "init":

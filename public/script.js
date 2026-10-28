@@ -280,15 +280,15 @@
 
     state.controller = controller;
     clearError();
-    setUploading(true);
     const effect = els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
+    setUploading(true);
     setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
 
     try {
       const formData = new FormData();
       formData.append('image', state.file, state.file.name);
       if (els.effectSelect) {
-        formData.append('effect', els.effectSelect.value === 'beast' ? 'beast' : 'kirk');
+        formData.append('effect', effect);
       }
 
       const response = await fetch('/api/upload', {
@@ -308,8 +308,7 @@
         throw new Error('The server returned an unexpected response. Please try again.');
       }
 
-      const effect = els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
-      showResult(payload.outputPath, payload.originalName);
+      showResult(payload.outputPath, payload.originalName, effect);
       setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : 'Done. Your photo is ready.');
     } catch (error) {
       setStatus('');
@@ -367,17 +366,31 @@
       els.uploadPanel.removeAttribute('aria-busy');
     }
 
+    if (els.effectSelect) {
+      els.effectSelect.disabled = isUploading;
+    }
     els.uploadBtn.disabled = isUploading || !state.file;
     els.removeBtn.disabled = isUploading;
     els.btnSpinner.hidden = !isUploading;
     els.btnText.textContent = isUploading ? (effect === 'beast' ? 'MrBeastifying\u2026' : 'Swapping\u2026') : (effect === 'beast' ? 'MrBeastify me' : 'Swap faces');
   }
 
-  function showResult(outputPath, originalName) {
+  function showResult(outputPath, originalName, effect) {
+    const selectedEffect =
+      effect === 'beast' || (els.effectSelect && els.effectSelect.value === 'beast') ? 'beast' : 'kirk';
+
+    // Keep the comparison available after a bfcache restore even if the preview
+    // URL was revoked while only the selected file was remembered.
+    if (!state.previewUrl && state.file) {
+      state.previewUrl = URL.createObjectURL(state.file);
+    }
     const hasOriginal = Boolean(state.previewUrl);
 
     els.resultImage.src = outputPath;
-    els.resultImage.alt = 'Your photo with every face replaced by Kirk';
+    els.resultImage.alt =
+      selectedEffect === 'beast'
+        ? 'Your photo with every face replaced by MrBeast'
+        : 'Your photo with every face replaced by Kirk';
     els.downloadBtn.href = outputPath;
     els.downloadBtn.download = buildDownloadName(originalName);
     els.resultFrame.classList.add('is-loading');
@@ -457,6 +470,13 @@
     clearError();
     setStatus('');
 
+    // Hide the result surface before removing image sources. Otherwise the
+    // browser can emit an error event that the result error handler cannot
+    // distinguish from a failed upload.
+    els.resultSection.hidden = true;
+    els.uploadPanel.hidden = false;
+    els.layout.classList.remove('has-result');
+
     els.resultImage.removeAttribute('src');
     els.resultImage.alt = '';
     els.resultFrame.classList.remove('is-loading');
@@ -482,9 +502,6 @@
       els.resultImage.alt = 'Your photo with faces swapped';
     }
 
-    els.resultSection.hidden = true;
-    els.uploadPanel.hidden = false;
-    els.layout.classList.remove('has-result');
     els.dropZone.focus();
   }
 
@@ -492,9 +509,13 @@
     if (state.controller) {
       state.controller.abort();
     }
-    // Keep the preview object URL alive while a result is on screen so that a
-    // restored (bfcache) page can still render the before/after comparison.
+    // Keep the preview object URL alive while a result is on screen, or while a
+    // source photo is still selected, so a restored (bfcache) page can render
+    // the before/after comparison.
     if (els.resultSection && !els.resultSection.hidden) {
+      return;
+    }
+    if (state.file) {
       return;
     }
     revokePreviewUrl();

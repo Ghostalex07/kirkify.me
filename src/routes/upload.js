@@ -39,7 +39,12 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
       }
 
       const requestId = crypto.randomUUID();
-      const effect = req.body && req.body.effect === 'beast' ? 'beast' : 'kirk';
+      const requestedEffect = req.body && req.body.effect;
+      const effect =
+        requestedEffect === undefined || requestedEffect === '' ? 'kirk' : requestedEffect;
+      if (effect !== 'kirk' && effect !== 'beast') {
+        throw new AppError(400, 'INVALID_EFFECT', config.messages.invalidEffect);
+      }
       const prefix = effect === 'beast' ? 'mrbeastified' : 'kirkified';
       const outputFilename = `${prefix}_${requestId}.jpg`;
       outputPath = path.join(config.outputDir, outputFilename);
@@ -47,7 +52,6 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
       await fsp.mkdir(config.outputDir, { recursive: true });
       logger.info('upload accepted', {
         requestId,
-        name: originalName,
         bytes: req.file.size,
         imageType,
         effect,
@@ -63,11 +67,23 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
     } catch (error) {
       failure = error;
     } finally {
-      // A timed-out worker may still be reading these paths, so retention owns
-      // them. Any other failure means the request is dead: clean up now.
-      const keepForWorker = failure && failure.code === 'ENGINE_TIMEOUT';
-      if (inputPath && !keepForWorker) await fsp.unlink(inputPath).catch(() => {});
-      if (failure && outputPath && !keepForWorker) await fsp.unlink(outputPath).catch(() => {});
+      // The worker may still hold this file open after a timeout; unlinking it
+      // is safe on Linux (the open descriptor keeps the inode alive) and makes
+      // the worker fail cleanly if it has not opened it yet.
+      if (inputPath) await fsp.unlink(inputPath).catch(() => {});
+
+      if (failure && outputPath) {
+        if (failure.code === 'ENGINE_TIMEOUT') {
+          // A late response may still write the output. Give it a short grace
+          // period, then remove it without blocking the request.
+          const timer = setTimeout(() => {
+            fsp.unlink(outputPath).catch(() => {});
+          }, config.timeoutOutputGraceMs ?? 60_000);
+          if (typeof timer.unref === 'function') timer.unref();
+        } else {
+          await fsp.unlink(outputPath).catch(() => {});
+        }
+      }
     }
 
     if (failure) next(failure);

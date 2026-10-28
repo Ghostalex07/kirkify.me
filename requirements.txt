@@ -5,5 +5,6 @@ onnx==1.23.2
 insightface==0.7.3
 scipy==1.17.1
 albumentations==2.0.8
+Pillow==10.4.0
 # insightface pulls Pillow; kirkifier.py uses it to read image headers before
 # decoding, so oversized files are rejected without allocating their pixels.

@@ -41,6 +41,7 @@ test('home page keeps the hooks required by the frontend controller', () => {
     'downloadBtn',
     'newImageBtn',
     'dropZone',
+    'effectSelect',
     'fileInput',
     'preview',
     'previewImage',
