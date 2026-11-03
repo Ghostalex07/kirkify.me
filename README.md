@@ -33,7 +33,7 @@ uploads/output/kirkified_<uuid>.jpg  →  GET /uploads/output/...
   startup, not per request.
 - `src/routes/upload.js` validates the upload, enforces the worker gate and
   always deletes the temporary file in a `finally` block. Supported effects
-  are `kirk`, `beast` and `tamames`.
+  are `kirk`, `beast`, `tamames` and `speed`.
 - `kirkifier.py` detects faces with `buffalo_l`, preloads the three Kirk faces
   once, and swaps every detected face. It only accepts paths inside
   `uploads/temp` and `uploads/output`.

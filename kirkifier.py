@@ -18,6 +18,7 @@ OUTPUT_DIR = (BASE_DIR / "uploads" / "output").resolve()
 KIRKS_DIR = BASE_DIR / "kirks"
 BEASTS_DIR = BASE_DIR / "beasts"
 TAMAMES_DIR = BASE_DIR / "tamames"
+SPEED_DIR = BASE_DIR / "speed"
 
 INSIGHTFACE_HOME = Path(
     os.environ.get("INSIGHTFACE_HOME", Path.home() / ".insightface")
@@ -132,6 +133,13 @@ def load_tamames_faces(recognizer: FaceAnalysis):
     return tamames_faces
 
 
+def load_speed_faces(recognizer: FaceAnalysis):
+    speed_faces = load_faces_from_dir(recognizer, SPEED_DIR, "speed")
+    if not speed_faces:
+        raise RuntimeError("No usable Speed source images found")
+    return speed_faces
+
+
 def read_target_image(path: Path):
     # Read the dimensions from the header before decoding: a 10 MB PNG can
     # otherwise expand to hundreds of megapixels and exhaust the worker's RAM.
@@ -203,7 +211,7 @@ def resolve_inside(base: Path, raw_path) -> Path:
 
 
 def handle_request(
-    line: str, detector, swapper, kirk_faces, beast_faces, tamames_faces
+    line: str, detector, swapper, kirk_faces, beast_faces, tamames_faces, speed_faces
 ):
     request_id = None
 
@@ -218,7 +226,7 @@ def handle_request(
         output_path = resolve_inside(OUTPUT_DIR, request.get("output_path"))
         effect = request.get("effect") or "kirk"
 
-        if effect not in ("kirk", "beast", "tamames"):
+        if effect not in ("kirk", "beast", "tamames", "speed"):
             raise ValueError("INVALID_EFFECT")
 
         if not target_path.is_file():
@@ -228,6 +236,8 @@ def handle_request(
             swap_faces(target_path, output_path, detector, swapper, beast_faces)
         elif effect == "tamames":
             swap_faces(target_path, output_path, detector, swapper, tamames_faces)
+        elif effect == "speed":
+            swap_faces(target_path, output_path, detector, swapper, speed_faces)
         else:
             swap_faces(target_path, output_path, detector, swapper, kirk_faces)
         print(json.dumps({"status": "ok", "request_id": request_id}), flush=True)
@@ -254,6 +264,10 @@ def main():
             tamames_faces = load_tamames_faces(recognizer)
         except Exception:
             tamames_faces = []
+        try:
+            speed_faces = load_speed_faces(recognizer)
+        except Exception:
+            speed_faces = []
         del recognizer
 
     # Used by the Docker build / direct setup to warm the model cache.
@@ -267,7 +281,9 @@ def main():
         line = line.strip()
         if not line:
             continue
-        handle_request(line, detector, swapper, kirk_faces, beast_faces, tamames_faces)
+        handle_request(
+            line, detector, swapper, kirk_faces, beast_faces, tamames_faces, speed_faces
+        )
 
 
 if __name__ == "__main__":
