@@ -294,7 +294,7 @@
     clearError();
     const effect = getEffect();
     setUploading(true);
-    setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
+    setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : effect === 'tamames' ? 'Tamamesifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
 
     try {
       const formData = new FormData();
@@ -321,7 +321,7 @@
       }
 
       showResult(payload.outputPath, payload.originalName, effect);
-      setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : 'Done. Your photo is ready.');
+      setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : effect === 'tamames' ? 'Done. Your tamamesified photo is ready.' : 'Done. Your photo is ready.');
     } catch (error) {
       setStatus('');
       showError(describeError(error, timedOut));
@@ -337,7 +337,14 @@
     if (state.uploading || !state.file || !els.effectSelect) {
       return;
     }
-    els.effectSelect.value = getEffect() === 'beast' ? 'kirk' : 'beast';
+    const current = getEffect();
+    if (current === 'beast') {
+      els.effectSelect.value = 'kirk';
+    } else if (current === 'tamames') {
+      els.effectSelect.value = 'kirk';
+    } else {
+      els.effectSelect.value = 'beast';
+    }
     updateReswapLabel();
     submitUpload();
   }
@@ -404,16 +411,31 @@
   }
 
   function getEffect() {
-    return els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
+    if (!els.effectSelect) {
+      return 'kirk';
+    }
+    const value = els.effectSelect.value;
+    if (value === 'beast' || value === 'tamames') {
+      return value;
+    }
+    return 'kirk';
+  }
+
+  function effectLabel(effect) {
+    if (effect === 'beast') return 'MrBeast';
+    if (effect === 'tamames') return 'Tamames';
+    return 'Kirk';
   }
 
   function updateReswapLabel() {
     const effect = getEffect();
     if (els.reswapLabel && els.effectSelect) {
-      els.reswapLabel.textContent = effect === 'beast' ? 'Kirk' : 'MrBeast';
+      if (effect === 'beast') els.reswapLabel.textContent = 'Kirk';
+      else if (effect === 'tamames') els.reswapLabel.textContent = 'Kirk';
+      else els.reswapLabel.textContent = 'MrBeast';
     }
     if (els.effectPreviewName) {
-      els.effectPreviewName.textContent = effect === 'beast' ? 'MrBeast' : 'Kirk';
+      els.effectPreviewName.textContent = effectLabel(effect);
     }
   }
 
@@ -449,13 +471,19 @@
       els.btnSpinner.hidden = !isUploading;
     }
     if (els.btnText) {
-      els.btnText.textContent = isUploading ? (effect === 'beast' ? 'MrBeastifying\u2026' : 'Swapping\u2026') : (effect === 'beast' ? 'MrBeastify me' : 'Swap faces');
+      let text;
+      if (isUploading) {
+        text = effect === 'beast' ? 'MrBeastifying\u2026' : effect === 'tamames' ? 'Tamamesifying\u2026' : 'Swapping\u2026';
+      } else {
+        text = effect === 'beast' ? 'MrBeastify me' : effect === 'tamames' ? 'Tamamesify me' : 'Swap faces';
+      }
+      els.btnText.textContent = text;
     }
   }
 
   function showResult(outputPath, originalName, effect) {
-    const selectedEffect =
-      effect === 'beast' || (els.effectSelect && els.effectSelect.value === 'beast') ? 'beast' : 'kirk';
+    const sel = els.effectSelect ? els.effectSelect.value : effect;
+    const selectedEffect = sel === 'beast' ? 'beast' : sel === 'tamames' ? 'tamames' : (effect === 'beast' ? 'beast' : effect === 'tamames' ? 'tamames' : 'kirk');
     updateReswapLabel();
 
     // Keep the comparison available after a bfcache restore even if the preview
@@ -477,7 +505,8 @@
       els.downloadBtn.download = buildDownloadName(originalName);
     }
     if (els.resultFrame) {
-      els.resultFrame.setAttribute('aria-label', selectedEffect === 'beast' ? 'Before and after comparison with MrBeast' : 'Before and after comparison with Kirk');
+      const label = selectedEffect === 'beast' ? 'MrBeast' : selectedEffect === 'tamames' ? 'Tamames' : 'Kirk';
+      els.resultFrame.setAttribute('aria-label', 'Before and after comparison with ' + label);
       els.resultFrame.classList.add('is-loading');
     }
 
