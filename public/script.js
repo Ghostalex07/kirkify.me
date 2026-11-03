@@ -23,6 +23,9 @@
     compareCaption: document.getElementById('compareCaption'),
     compareHint: document.getElementById('compareHint'),
     downloadBtn: document.getElementById('downloadBtn'),
+    shareBtn: document.getElementById('shareBtn'),
+    reswapBtn: document.getElementById('reswapBtn'),
+    reswapLabel: document.getElementById('reswapLabel'),
     newImageBtn: document.getElementById('newImageBtn'),
     dropZone: document.getElementById('dropZone'),
     fileInput: document.getElementById('fileInput'),
@@ -39,7 +42,8 @@
     soundToggle: document.getElementById('soundToggle'),
     trackSelect: document.getElementById('trackSelect'),
     bgAudio: document.getElementById('bgAudio'),
-    effectSelect: document.getElementById('effectSelect')
+    effectSelect: document.getElementById('effectSelect'),
+    effectPreviewName: document.getElementById('effectPreviewName')
   };
 
   const state = {
@@ -64,7 +68,9 @@
     els.fileInput.addEventListener('change', onFileChange);
     els.removeBtn.addEventListener('click', onRemoveClick);
     els.uploadBtn.addEventListener('click', submitUpload);
-    els.newImageBtn.addEventListener('click', resetFlow);
+    if (els.newImageBtn) els.newImageBtn.addEventListener('click', resetFlow);
+    if (els.shareBtn) els.shareBtn.addEventListener('click', shareResult);
+    if (els.reswapBtn) els.reswapBtn.addEventListener('click', reswapWithOtherEffect);
 
     els.dropZone.addEventListener('dragenter', onDragEnter);
     els.dropZone.addEventListener('dragover', onDragOver);
@@ -75,11 +81,16 @@
     document.addEventListener('dragover', preventPageDrop);
     document.addEventListener('drop', preventPageDrop);
 
-    els.resultImage.addEventListener('load', onResultLoad);
-    els.resultImage.addEventListener('error', onResultError);
+    if (els.resultImage) {
+      els.resultImage.addEventListener('load', onResultLoad);
+      els.resultImage.addEventListener('error', onResultError);
+    }
 
     if (els.compareSlider) {
       els.compareSlider.addEventListener('input', () => {
+        setCompare(els.compareSlider.value);
+      });
+      els.compareSlider.addEventListener('change', () => {
         setCompare(els.compareSlider.value);
       });
     }
@@ -87,6 +98,7 @@
     window.addEventListener('pagehide', onPageHide);
 
     initSound();
+    updateReswapLabel();
   }
 
   /* ---------------------------------------------------------------------- */
@@ -280,7 +292,7 @@
 
     state.controller = controller;
     clearError();
-    const effect = els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
+    const effect = getEffect();
     setUploading(true);
     setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
 
@@ -321,9 +333,44 @@
     }
   }
 
+  function reswapWithOtherEffect() {
+    if (state.uploading || !state.file || !els.effectSelect) {
+      return;
+    }
+    els.effectSelect.value = getEffect() === 'beast' ? 'kirk' : 'beast';
+    updateReswapLabel();
+    submitUpload();
+  }
+
+  async function shareResult() {
+    if (!els.downloadBtn) {
+      return;
+    }
+    const url = els.downloadBtn.href;
+    if (!url || url === '#') {
+      return;
+    }
+    const title = 'Facemix';
+    const text = 'I just facemixed this photo!';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url });
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        setStatus('Link copied to clipboard.');
+        return;
+      }
+    } catch (error) {
+      // Ignore share cancellation/errors.
+    }
+    setStatus('Share this link: ' + url);
+  }
+
   function serverMessage(payload, status) {
     if (payload && typeof payload.error === 'string' && payload.error.trim()) {
-      return payload.error.trim();
+      return getHumanError(payload.error.trim());
     }
     return 'The server returned an error (' + status + '). Please try again.';
   }
@@ -339,7 +386,7 @@
       return 'Could not reach the server. Check your connection and try again.';
     }
     if (error && typeof error.message === 'string' && error.message.trim()) {
-      return error.message;
+      return getHumanError(error.message);
     }
     return 'Something went wrong. Please try again.';
   }
@@ -356,28 +403,60 @@
     }
   }
 
+  function getEffect() {
+    return els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
+  }
+
+  function updateReswapLabel() {
+    const effect = getEffect();
+    if (els.reswapLabel && els.effectSelect) {
+      els.reswapLabel.textContent = effect === 'beast' ? 'Kirk' : 'MrBeast';
+    }
+    if (els.effectPreviewName) {
+      els.effectPreviewName.textContent = effect === 'beast' ? 'MrBeast' : 'Kirk';
+    }
+  }
+
+  if (els.effectSelect) {
+    els.effectSelect.addEventListener('change', updateReswapLabel);
+  }
+
   function setUploading(isUploading) {
     state.uploading = isUploading;
-    const effect = els.effectSelect && els.effectSelect.value === 'beast' ? 'beast' : 'kirk';
+    const effect = getEffect();
 
-    if (isUploading) {
-      els.uploadPanel.setAttribute('aria-busy', 'true');
-    } else {
-      els.uploadPanel.removeAttribute('aria-busy');
+    if (els.uploadPanel) {
+      if (isUploading) {
+        els.uploadPanel.setAttribute('aria-busy', 'true');
+      } else {
+        els.uploadPanel.removeAttribute('aria-busy');
+      }
     }
 
     if (els.effectSelect) {
       els.effectSelect.disabled = isUploading;
     }
-    els.uploadBtn.disabled = isUploading || !state.file;
-    els.removeBtn.disabled = isUploading;
-    els.btnSpinner.hidden = !isUploading;
-    els.btnText.textContent = isUploading ? (effect === 'beast' ? 'MrBeastifying\u2026' : 'Swapping\u2026') : (effect === 'beast' ? 'MrBeastify me' : 'Swap faces');
+    if (els.uploadBtn) {
+      els.uploadBtn.disabled = isUploading || !state.file;
+    }
+    if (els.removeBtn) {
+      els.removeBtn.disabled = isUploading;
+    }
+    if (els.reswapBtn) {
+      els.reswapBtn.disabled = isUploading || !state.file;
+    }
+    if (els.btnSpinner) {
+      els.btnSpinner.hidden = !isUploading;
+    }
+    if (els.btnText) {
+      els.btnText.textContent = isUploading ? (effect === 'beast' ? 'MrBeastifying\u2026' : 'Swapping\u2026') : (effect === 'beast' ? 'MrBeastify me' : 'Swap faces');
+    }
   }
 
   function showResult(outputPath, originalName, effect) {
     const selectedEffect =
       effect === 'beast' || (els.effectSelect && els.effectSelect.value === 'beast') ? 'beast' : 'kirk';
+    updateReswapLabel();
 
     // Keep the comparison available after a bfcache restore even if the preview
     // URL was revoked while only the selected file was remembered.
@@ -386,14 +465,21 @@
     }
     const hasOriginal = Boolean(state.previewUrl);
 
-    els.resultImage.src = outputPath;
-    els.resultImage.alt =
-      selectedEffect === 'beast'
-        ? 'Your photo with every face replaced by MrBeast'
-        : 'Your photo with every face replaced by Kirk';
-    els.downloadBtn.href = outputPath;
-    els.downloadBtn.download = buildDownloadName(originalName);
-    els.resultFrame.classList.add('is-loading');
+    if (els.resultImage) {
+      els.resultImage.src = outputPath;
+      els.resultImage.alt =
+        selectedEffect === 'beast'
+          ? 'Your photo with every face replaced by MrBeast'
+          : 'Your photo with every face replaced by Kirk';
+    }
+    if (els.downloadBtn) {
+      els.downloadBtn.href = outputPath;
+      els.downloadBtn.download = buildDownloadName(originalName);
+    }
+    if (els.resultFrame) {
+      els.resultFrame.setAttribute('aria-label', selectedEffect === 'beast' ? 'Before and after comparison with MrBeast' : 'Before and after comparison with Kirk');
+      els.resultFrame.classList.add('is-loading');
+    }
 
     if (els.originalImage) {
       if (hasOriginal) {
@@ -403,20 +489,30 @@
       }
     }
 
-    els.resultFrame.classList.toggle('no-compare', !hasOriginal);
+    if (els.resultFrame) {
+      els.resultFrame.classList.toggle('no-compare', !hasOriginal);
+    }
     if (els.compareCaption) els.compareCaption.hidden = !hasOriginal;
     if (els.compareHint) els.compareHint.hidden = !hasOriginal;
     if (hasOriginal) setCompare(50);
 
-    els.uploadPanel.hidden = true;
-    els.resultSection.hidden = false;
-    els.layout.classList.add('has-result');
+    if (els.uploadPanel) {
+      els.uploadPanel.hidden = true;
+    }
+    if (els.resultSection) {
+      els.resultSection.hidden = false;
+    }
+    if (els.layout) {
+      els.layout.classList.add('has-result');
+    }
 
-    if (els.resultImage.complete && els.resultImage.naturalWidth > 0) {
+    if (els.resultImage && els.resultImage.complete && els.resultImage.naturalWidth > 0) {
       onResultLoad();
     }
 
-    els.resultTitle.focus();
+    if (els.resultTitle) {
+      els.resultTitle.focus();
+    }
   }
 
   function setCompare(rawValue) {
@@ -473,15 +569,25 @@
     // Hide the result surface before removing image sources. Otherwise the
     // browser can emit an error event that the result error handler cannot
     // distinguish from a failed upload.
-    els.resultSection.hidden = true;
-    els.uploadPanel.hidden = false;
-    els.layout.classList.remove('has-result');
+    if (els.resultSection) {
+      els.resultSection.hidden = true;
+    }
+    if (els.uploadPanel) {
+      els.uploadPanel.hidden = false;
+    }
+    if (els.layout) {
+      els.layout.classList.remove('has-result');
+    }
 
-    els.resultImage.removeAttribute('src');
-    els.resultImage.alt = '';
-    els.resultFrame.classList.remove('is-loading');
-    els.resultFrame.classList.remove('no-compare');
-    els.resultFrame.style.removeProperty('--pos');
+    if (els.resultImage) {
+      els.resultImage.removeAttribute('src');
+      els.resultImage.alt = '';
+    }
+    if (els.resultFrame) {
+      els.resultFrame.classList.remove('is-loading');
+      els.resultFrame.classList.remove('no-compare');
+      els.resultFrame.style.removeProperty('--pos');
+    }
     if (els.originalImage) els.originalImage.removeAttribute('src');
     if (els.compareCaption) els.compareCaption.hidden = false;
     if (els.compareHint) els.compareHint.hidden = false;
@@ -492,8 +598,10 @@
         '50% of the original photo visible'
       );
     }
-    els.downloadBtn.removeAttribute('href');
-    els.downloadBtn.download = 'facemix.jpg';
+    if (els.downloadBtn) {
+      els.downloadBtn.removeAttribute('href');
+      els.downloadBtn.download = 'facemix.jpg';
+    }
 
     if (els.resultTitle) {
       els.resultTitle.textContent = 'Meet the new you.';
@@ -502,7 +610,11 @@
       els.resultImage.alt = 'Your photo with faces swapped';
     }
 
-    els.dropZone.focus();
+    updateReswapLabel();
+
+    if (els.dropZone) {
+      els.dropZone.focus();
+    }
   }
 
   function onPageHide() {
@@ -638,6 +750,16 @@
     }
 
     sync();
+  }
+
+  function getHumanError(message) {
+    if (!message) {
+      return '';
+    }
+    if (/no faces detected/i.test(message)) {
+      return 'No faces found in this photo. Try another one with clearer faces.';
+    }
+    return message;
   }
 
   /* ---------------------------------------------------------------------- */

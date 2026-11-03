@@ -808,6 +808,12 @@ h1 {
   width: 100%;
 }
 
+@media (max-width: 520px) {
+  .result-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 .site-footer {
   margin-top: 72px;
   padding: 24px 0 32px;
@@ -1005,7 +1011,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .effect-label {
@@ -1021,12 +1027,17 @@ h1 {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-soft);
 }
 
 .effect-select:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
   outline-offset: 2px;
+}
+
+.effect-preview {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-soft);
 }
 
 @media (max-width: 380px) {

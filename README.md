@@ -40,7 +40,7 @@ uploads/output/kirkified_<uuid>.jpg  →  GET /uploads/output/...
 Uploads are validated by MIME type **and magic bytes**, queued for the single
 Python worker (at most 4 jobs), rate-limited to 10 requests/minute per IP, and
 deleted after one hour. Only `uploads/output` is served statically;
-`uploads/temp` is never public.
+`uploads/temp` is never public. Faces are limited to **10** per photo (`MAX_FACES`).
 
 ## Quick start (Docker)
 
@@ -198,4 +198,6 @@ header to correlate it with your own traces.
   and the original Spalexma song). Only the selected track is fetched, and audio
   loads only when the browser allows playback; mobile data/save-data is
   respected. The meme tracks are included for the joke site; rights remain with
-  their creators.
+  their creators. The `beasts/*.jpg` images are from Wikimedia Commons (CC BY-SA)
+  and require attribution if redistributed. Audio is YouTube-sourced and is
+  **not recommended for a public repo**.

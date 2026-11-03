@@ -14,6 +14,7 @@ function createHealthRouter({ engine, state, version }) {
       pendingRequests: engine.pendingCount,
       activeUploads: state.activeUploads,
       uptimeSeconds: Math.round(process.uptime()),
+      workerReady: ready,
     });
   });
 

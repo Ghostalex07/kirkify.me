@@ -40,8 +40,8 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
 
       const requestId = crypto.randomUUID();
       const requestedEffect = req.body && req.body.effect;
-      const effect =
-        requestedEffect === undefined || requestedEffect === '' ? 'kirk' : requestedEffect;
+      const effectRaw = typeof requestedEffect === 'string' ? requestedEffect.trim().toLowerCase() : requestedEffect;
+      const effect = effectRaw === undefined || effectRaw === '' ? 'kirk' : effectRaw;
       if (effect !== 'kirk' && effect !== 'beast') {
         throw new AppError(400, 'INVALID_EFFECT', config.messages.invalidEffect);
       }

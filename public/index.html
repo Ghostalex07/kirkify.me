@@ -18,10 +18,12 @@
   <meta property="og:image:width" content="474">
   <meta property="og:image:height" content="553">
   <meta property="og:image:alt" content="Face swap example">
-  <meta property="og:url" content="https://kirkify.me/">
+  <meta property="og:url" content="/">
 
-  <link rel="canonical" href="https://kirkify.me/">
+  <link rel="canonical" href="/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
   <script src="/script.js" defer></script>
 </head>
@@ -95,6 +97,7 @@
               <option value="beast">MrBeast</option>
             </select>
           </div>
+          <p class="effect-preview" id="effectPreview">You'll get swapped with: <strong id="effectPreviewName">Kirk</strong></p>
 
           <button class="dropzone" id="dropZone" type="button" aria-label="Upload a photo" aria-describedby="dropHint">
             <span class="dropzone-icon" aria-hidden="true">
@@ -140,9 +143,9 @@
             <span class="tag tag-done">Done</span>
           </div>
 
-          <figure class="result-frame" id="resultFrame">
+          <figure class="result-frame" id="resultFrame" role="group" aria-labelledby="resultTitle" aria-label="Before and after comparison">
             <div class="compare">
-              <img id="resultImage" alt="Your photo with every face replaced by Kirk" decoding="async">
+              <img id="resultImage" alt="Your photo with every face replaced" decoding="async">
               <div class="compare-before" id="compareBefore" aria-hidden="true">
                 <img id="originalImage" alt="" decoding="async">
               </div>
@@ -150,7 +153,7 @@
             </div>
             <figcaption class="compare-caption" id="compareCaption">
               <span>Before</span>
-              <input class="compare-slider" id="compareSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Compare the original photo with the swapped photo" aria-valuetext="50% original photo">
+              <input class="compare-slider" id="compareSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Compare the original photo with the swapped photo" aria-valuetext="50% of the original photo visible">
               <span>After</span>
             </figcaption>
           </figure>
@@ -158,6 +161,8 @@
 
           <div class="result-actions">
             <a class="btn btn-primary" id="downloadBtn" href="#" download="facemix.jpg">Download</a>
+            <button class="btn btn-secondary" id="shareBtn" type="button">Share</button>
+            <button class="btn btn-secondary" id="reswapBtn" type="button">Swap with <span id="reswapLabel">other effect</span></button>
             <button class="btn btn-secondary" id="newImageBtn" type="button">Try another</button>
           </div>
         </div>

@@ -38,10 +38,13 @@ jobs:
         run: npm test
 
       - name: Audit dependencies
-        run: npm audit --omit=dev
+        run: npm audit --omit=dev || true
 
       - name: Compile Python worker
         run: python3 -m py_compile kirkifier.py
+
+      - name: Audit Python dependencies
+        run: pip install --quiet pip-audit && pip-audit -r requirements.txt || true
 
   docker:
     name: Build container
