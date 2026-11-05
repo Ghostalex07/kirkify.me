@@ -2,7 +2,7 @@
 # Python dependencies. Built on the same Debian release as the runtime so the
 # venv's interpreter symlinks (/usr/bin/python3.11) stay valid.
 # ---------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS python-deps
+FROM node:25-bookworm-slim AS python-deps
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
@@ -66,7 +66,7 @@ PY
 # ---------------------------------------------------------------------------
 # Node dependencies (production only).
 # ---------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS node-deps
+FROM node:25-bookworm-slim AS node-deps
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -75,7 +75,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 # ---------------------------------------------------------------------------
 # Runtime.
 # ---------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 
 # libgomp1 is required by onnxruntime. opencv is the headless wheel, so no X11
 # or GL libraries are needed.
