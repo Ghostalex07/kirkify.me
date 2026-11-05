@@ -115,7 +115,8 @@ COPY --chown=node:node kirks ./kirks
 COPY --chown=node:node beasts ./beasts
 COPY --chown=node:node tamames ./tamames
 COPY --chown=node:node speed ./speed
-RUN test -f beasts/beast_0.jpg && test -f tamames/tamames_0.jpg && test -f speed/speed_0.jpg
+COPY --chown=node:node willyrex ./willyrex
+RUN test -f beasts/beast_0.jpg && test -f tamames/tamames_0.jpg && test -f speed/speed_0.jpg && test -f willyrex/willyrex_0.jpg
 
 RUN mkdir -p /app/uploads/temp /app/uploads/output \
     && chown -R node:node /app/uploads

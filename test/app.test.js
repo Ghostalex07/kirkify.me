@@ -538,6 +538,46 @@ test('accepts speed in mixed case', async (t) => {
   assert.equal(engine.requests[0].effect, 'speed');
 });
 
+test('passes the willyrex effect through to the worker', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl, config } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'willyrex');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/willyrexified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests.length, 1);
+  assert.equal(engine.requests[0].effect, 'willyrex');
+  assert.deepEqual(await listFiles(config.tempDir), []);
+});
+
+test('accepts willyrex in mixed case', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'WILLYREX');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/willyrexified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests[0].effect, 'willyrex');
+});
+
 test('serves static assets with the documented cache policy', async (t) => {
   const { baseUrl } = await startApp(t);
   const assets = [
