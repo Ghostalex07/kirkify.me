@@ -21,6 +21,8 @@ TAMAMES_DIR = BASE_DIR / "tamames"
 SPEED_DIR = BASE_DIR / "speed"
 WILLYREX_DIR = BASE_DIR / "willyrex"
 NETANYAHU_DIR = BASE_DIR / "netanyahu"
+VEGETA777_DIR = BASE_DIR / "vegeta777"
+VINICIUS_DIR = BASE_DIR / "vinicius"
 
 INSIGHTFACE_HOME = Path(
     os.environ.get("INSIGHTFACE_HOME", Path.home() / ".insightface")
@@ -156,6 +158,20 @@ def load_netanyahu_faces(recognizer: FaceAnalysis):
     return netanyahu_faces
 
 
+def load_vegeta777_faces(recognizer: FaceAnalysis):
+    vegeta777_faces = load_faces_from_dir(recognizer, VEGETA777_DIR, "vegeta777")
+    if not vegeta777_faces:
+        raise RuntimeError("No usable Vegeta777 source images found")
+    return vegeta777_faces
+
+
+def load_vinicius_faces(recognizer: FaceAnalysis):
+    vinicius_faces = load_faces_from_dir(recognizer, VINICIUS_DIR, "vinicius")
+    if not vinicius_faces:
+        raise RuntimeError("No usable Vinicius source images found")
+    return vinicius_faces
+
+
 def read_target_image(path: Path):
     # Read the dimensions from the header before decoding: a 10 MB PNG can
     # otherwise expand to hundreds of megapixels and exhaust the worker's RAM.
@@ -236,6 +252,8 @@ def handle_request(
     speed_faces,
     willyrex_faces,
     netanyahu_faces,
+    vegeta777_faces,
+    vinicius_faces,
 ):
     request_id = None
 
@@ -250,7 +268,16 @@ def handle_request(
         output_path = resolve_inside(OUTPUT_DIR, request.get("output_path"))
         effect = request.get("effect") or "kirk"
 
-        if effect not in ("kirk", "beast", "tamames", "speed", "willyrex", "netanyahu"):
+        if effect not in (
+            "kirk",
+            "beast",
+            "tamames",
+            "speed",
+            "willyrex",
+            "netanyahu",
+            "vegeta777",
+            "vinicius",
+        ):
             raise ValueError("INVALID_EFFECT")
 
         if not target_path.is_file():
@@ -266,6 +293,10 @@ def handle_request(
             swap_faces(target_path, output_path, detector, swapper, willyrex_faces)
         elif effect == "netanyahu":
             swap_faces(target_path, output_path, detector, swapper, netanyahu_faces)
+        elif effect == "vegeta777":
+            swap_faces(target_path, output_path, detector, swapper, vegeta777_faces)
+        elif effect == "vinicius":
+            swap_faces(target_path, output_path, detector, swapper, vinicius_faces)
         else:
             swap_faces(target_path, output_path, detector, swapper, kirk_faces)
         print(json.dumps({"status": "ok", "request_id": request_id}), flush=True)
@@ -304,8 +335,15 @@ def main():
             netanyahu_faces = load_netanyahu_faces(recognizer)
         except Exception:
             netanyahu_faces = []
+        try:
+            vegeta777_faces = load_vegeta777_faces(recognizer)
+        except Exception:
+            vegeta777_faces = []
+        try:
+            vinicius_faces = load_vinicius_faces(recognizer)
+        except Exception:
+            vinicius_faces = []
         del recognizer
-
     # Used by the Docker build / direct setup to warm the model cache.
     if len(sys.argv) > 1 and sys.argv[1] == "init":
         print("initialized!!")
@@ -327,6 +365,8 @@ def main():
             speed_faces,
             willyrex_faces,
             netanyahu_faces,
+            vegeta777_faces,
+            vinicius_faces,
         )
 
 

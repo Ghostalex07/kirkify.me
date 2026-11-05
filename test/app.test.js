@@ -618,6 +618,86 @@ test('accepts netanyahu in mixed case', async (t) => {
   assert.equal(engine.requests[0].effect, 'netanyahu');
 });
 
+test('passes the vegeta777 effect through to the worker', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl, config } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'vegeta777');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/vegeta777ified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests.length, 1);
+  assert.equal(engine.requests[0].effect, 'vegeta777');
+  assert.deepEqual(await listFiles(config.tempDir), []);
+});
+
+test('accepts vegeta777 in mixed case', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'VEGETA777');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/vegeta777ified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests[0].effect, 'vegeta777');
+});
+
+test('passes the vinicius effect through to the worker', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl, config } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'vinicius');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/viniciusified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests.length, 1);
+  assert.equal(engine.requests[0].effect, 'vinicius');
+  assert.deepEqual(await listFiles(config.tempDir), []);
+});
+
+test('accepts vinicius in mixed case', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'VINICIUS');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/viniciusified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests[0].effect, 'vinicius');
+});
+
 test('serves static assets with the documented cache policy', async (t) => {
   const { baseUrl } = await startApp(t);
   const assets = [

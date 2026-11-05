@@ -181,7 +181,7 @@ function loadConfig(env = process.env, overrides = {}) {
       busy: 'The kirkifier is busy. Try again shortly.',
       rateLimited: 'Too many uploads. Please wait a minute.',
       noFile: 'No file uploaded',
-      invalidEffect: 'Choose a valid effect: Kirk or MrBeast.',
+      invalidEffect: 'Choose a valid effect.',
       fileTooLarge:
         env.FILE_TOO_LARGE_MESSAGE || `Image is too large (${maxFileSizeMb} MB maximum).`,
     },
