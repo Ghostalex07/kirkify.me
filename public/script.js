@@ -294,7 +294,7 @@
     clearError();
     const effect = getEffect();
     setUploading(true);
-    setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : effect === 'tamames' ? 'Tamamesifying your photo. This can take a few seconds.' : effect === 'speed' ? 'Speedifying your photo. This can take a few seconds.' : effect === 'willyrex' ? 'Willyrexifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
+    setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : effect === 'tamames' ? 'Tamamesifying your photo. This can take a few seconds.' : effect === 'speed' ? 'Speedifying your photo. This can take a few seconds.' : effect === 'willyrex' ? 'Willyrexifying your photo. This can take a few seconds.' : effect === 'netanyahu' ? 'Netanyahuifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
 
     try {
       const formData = new FormData();
@@ -321,7 +321,7 @@
       }
 
       showResult(payload.outputPath, payload.originalName, effect);
-      setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : effect === 'tamames' ? 'Done. Your tamamesified photo is ready.' : effect === 'speed' ? 'Done. Your speedified photo is ready.' : effect === 'willyrex' ? 'Done. Your willyrexified photo is ready.' : 'Done. Your photo is ready.');
+      setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : effect === 'tamames' ? 'Done. Your tamamesified photo is ready.' : effect === 'speed' ? 'Done. Your speedified photo is ready.' : effect === 'willyrex' ? 'Done. Your willyrexified photo is ready.' : effect === 'netanyahu' ? 'Done. Your netanyahuified photo is ready.' : 'Done. Your photo is ready.');
     } catch (error) {
       setStatus('');
       showError(describeError(error, timedOut));
@@ -415,7 +415,7 @@
       return 'kirk';
     }
     const value = els.effectSelect.value;
-    if (value === 'beast' || value === 'tamames' || value === 'speed' || value === 'willyrex') {
+    if (value === 'beast' || value === 'tamames' || value === 'speed' || value === 'willyrex' || value === 'netanyahu') {
       return value;
     }
     return 'kirk';
@@ -426,6 +426,7 @@
     if (effect === 'tamames') return 'Tamames';
     if (effect === 'speed') return 'Speed';
     if (effect === 'willyrex') return 'Willyrex';
+    if (effect === 'netanyahu') return 'Netanyahu';
     return 'Kirk';
   }
 
@@ -436,6 +437,7 @@
       else if (effect === 'tamames') els.reswapLabel.textContent = 'Kirk';
       else if (effect === 'speed') els.reswapLabel.textContent = 'Kirk';
       else if (effect === 'willyrex') els.reswapLabel.textContent = 'Kirk';
+      else if (effect === 'netanyahu') els.reswapLabel.textContent = 'Kirk';
       else els.reswapLabel.textContent = 'MrBeast';
     }
     if (els.effectPreviewName) {
@@ -477,9 +479,9 @@
     if (els.btnText) {
       let text;
       if (isUploading) {
-        text = effect === 'beast' ? 'MrBeastifying\u2026' : effect === 'tamames' ? 'Tamamesifying\u2026' : effect === 'speed' ? 'Speedifying\u2026' : effect === 'willyrex' ? 'Willyrexifying\u2026' : 'Swapping\u2026';
+        text = effect === 'beast' ? 'MrBeastifying\u2026' : effect === 'tamames' ? 'Tamamesifying\u2026' : effect === 'speed' ? 'Speedifying\u2026' : effect === 'willyrex' ? 'Willyrexifying\u2026' : effect === 'netanyahu' ? 'Netanyahuifying\u2026' : 'Swapping\u2026';
       } else {
-        text = effect === 'beast' ? 'MrBeastify me' : effect === 'tamames' ? 'Tamamesify me' : effect === 'speed' ? 'Speedify me' : effect === 'willyrex' ? 'Willyrexify me' : 'Swap faces';
+        text = effect === 'beast' ? 'MrBeastify me' : effect === 'tamames' ? 'Tamamesify me' : effect === 'speed' ? 'Speedify me' : effect === 'willyrex' ? 'Willyrexify me' : effect === 'netanyahu' ? 'Netanyahuify me' : 'Swap faces';
       }
       els.btnText.textContent = text;
     }
@@ -487,7 +489,7 @@
 
   function showResult(outputPath, originalName, effect) {
     const sel = els.effectSelect ? els.effectSelect.value : effect;
-    const selectedEffect = sel === 'beast' ? 'beast' : sel === 'tamames' ? 'tamames' : sel === 'speed' ? 'speed' : sel === 'willyrex' ? 'willyrex' : (effect === 'beast' ? 'beast' : effect === 'tamames' ? 'tamames' : effect === 'speed' ? 'speed' : effect === 'willyrex' ? 'willyrex' : 'kirk');
+    const selectedEffect = sel === 'beast' ? 'beast' : sel === 'tamames' ? 'tamames' : sel === 'speed' ? 'speed' : sel === 'willyrex' ? 'willyrex' : sel === 'netanyahu' ? 'netanyahu' : (effect === 'beast' ? 'beast' : effect === 'tamames' ? 'tamames' : effect === 'speed' ? 'speed' : effect === 'willyrex' ? 'willyrex' : effect === 'netanyahu' ? 'netanyahu' : 'kirk');
     updateReswapLabel();
 
     // Keep the comparison available after a bfcache restore even if the preview
@@ -508,6 +510,8 @@
               ? 'Your photo with every face replaced by Speed'
               : selectedEffect === 'willyrex'
                 ? 'Your photo with every face replaced by Willyrex'
+              : selectedEffect === 'netanyahu'
+                ? 'Your photo with every face replaced by Netanyahu'
                 : 'Your photo with every face replaced by Kirk';
     }
     if (els.downloadBtn) {
@@ -515,7 +519,7 @@
       els.downloadBtn.download = buildDownloadName(originalName);
     }
     if (els.resultFrame) {
-      const label = selectedEffect === 'beast' ? 'MrBeast' : selectedEffect === 'tamames' ? 'Tamames' : selectedEffect === 'speed' ? 'Speed' : selectedEffect === 'willyrex' ? 'Willyrex' : 'Kirk';
+      const label = selectedEffect === 'beast' ? 'MrBeast' : selectedEffect === 'tamames' ? 'Tamames' : selectedEffect === 'speed' ? 'Speed' : selectedEffect === 'willyrex' ? 'Willyrex' : selectedEffect === 'netanyahu' ? 'Netanyahu' : 'Kirk';
       els.resultFrame.setAttribute('aria-label', 'Before and after comparison with ' + label);
       els.resultFrame.classList.add('is-loading');
     }

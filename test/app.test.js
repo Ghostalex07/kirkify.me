@@ -578,6 +578,46 @@ test('accepts willyrex in mixed case', async (t) => {
   assert.equal(engine.requests[0].effect, 'willyrex');
 });
 
+test('passes the netanyahu effect through to the worker', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl, config } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'netanyahu');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/netanyahuified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests.length, 1);
+  assert.equal(engine.requests[0].effect, 'netanyahu');
+  assert.deepEqual(await listFiles(config.tempDir), []);
+});
+
+test('accepts netanyahu in mixed case', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl } = await startApp(t, { engine });
+
+  const form = new FormData();
+  form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  form.append('effect', 'NETANYAHU');
+
+  const response = await fetch(`${baseUrl}/api/upload`, {
+    method: 'POST',
+    body: form,
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(body.outputPath, /^\/uploads\/output\/netanyahuified_[0-9a-f-]{36}\.jpg$/);
+  assert.equal(engine.requests[0].effect, 'netanyahu');
+});
+
 test('serves static assets with the documented cache policy', async (t) => {
   const { baseUrl } = await startApp(t);
   const assets = [

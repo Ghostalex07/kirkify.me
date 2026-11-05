@@ -20,6 +20,7 @@ BEASTS_DIR = BASE_DIR / "beasts"
 TAMAMES_DIR = BASE_DIR / "tamames"
 SPEED_DIR = BASE_DIR / "speed"
 WILLYREX_DIR = BASE_DIR / "willyrex"
+NETANYAHU_DIR = BASE_DIR / "netanyahu"
 
 INSIGHTFACE_HOME = Path(
     os.environ.get("INSIGHTFACE_HOME", Path.home() / ".insightface")
@@ -148,6 +149,13 @@ def load_willyrex_faces(recognizer: FaceAnalysis):
     return willyrex_faces
 
 
+def load_netanyahu_faces(recognizer: FaceAnalysis):
+    netanyahu_faces = load_faces_from_dir(recognizer, NETANYAHU_DIR, "netanyahu")
+    if not netanyahu_faces:
+        raise RuntimeError("No usable Netanyahu source images found")
+    return netanyahu_faces
+
+
 def read_target_image(path: Path):
     # Read the dimensions from the header before decoding: a 10 MB PNG can
     # otherwise expand to hundreds of megapixels and exhaust the worker's RAM.
@@ -227,6 +235,7 @@ def handle_request(
     tamames_faces,
     speed_faces,
     willyrex_faces,
+    netanyahu_faces,
 ):
     request_id = None
 
@@ -241,7 +250,7 @@ def handle_request(
         output_path = resolve_inside(OUTPUT_DIR, request.get("output_path"))
         effect = request.get("effect") or "kirk"
 
-        if effect not in ("kirk", "beast", "tamames", "speed", "willyrex"):
+        if effect not in ("kirk", "beast", "tamames", "speed", "willyrex", "netanyahu"):
             raise ValueError("INVALID_EFFECT")
 
         if not target_path.is_file():
@@ -255,6 +264,8 @@ def handle_request(
             swap_faces(target_path, output_path, detector, swapper, speed_faces)
         elif effect == "willyrex":
             swap_faces(target_path, output_path, detector, swapper, willyrex_faces)
+        elif effect == "netanyahu":
+            swap_faces(target_path, output_path, detector, swapper, netanyahu_faces)
         else:
             swap_faces(target_path, output_path, detector, swapper, kirk_faces)
         print(json.dumps({"status": "ok", "request_id": request_id}), flush=True)
@@ -289,6 +300,10 @@ def main():
             willyrex_faces = load_willyrex_faces(recognizer)
         except Exception:
             willyrex_faces = []
+        try:
+            netanyahu_faces = load_netanyahu_faces(recognizer)
+        except Exception:
+            netanyahu_faces = []
         del recognizer
 
     # Used by the Docker build / direct setup to warm the model cache.
@@ -311,6 +326,7 @@ def main():
             tamames_faces,
             speed_faces,
             willyrex_faces,
+            netanyahu_faces,
         )
 
 

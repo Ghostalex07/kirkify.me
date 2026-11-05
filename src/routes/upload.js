@@ -42,7 +42,7 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
       const requestedEffect = req.body && req.body.effect;
       const effectRaw = typeof requestedEffect === 'string' ? requestedEffect.trim().toLowerCase() : requestedEffect;
       const effect = effectRaw === undefined || effectRaw === '' ? 'kirk' : effectRaw;
-      if (effect !== 'kirk' && effect !== 'beast' && effect !== 'tamames' && effect !== 'speed' && effect !== 'willyrex') {
+      if (effect !== 'kirk' && effect !== 'beast' && effect !== 'tamames' && effect !== 'speed' && effect !== 'willyrex' && effect !== 'netanyahu') {
         throw new AppError(400, 'INVALID_EFFECT', config.messages.invalidEffect);
       }
       let prefix = 'kirkified';
@@ -50,6 +50,7 @@ function createUploadRouter({ config, engine, logger, uploadSingle, rateLimit, g
       if (effect === 'tamames') prefix = 'tamamesified';
       if (effect === 'speed') prefix = 'speedified';
       if (effect === 'willyrex') prefix = 'willyrexified';
+      if (effect === 'netanyahu') prefix = 'netanyahuified';
       const outputFilename = `${prefix}_${requestId}.jpg`;
       outputPath = path.join(config.outputDir, outputFilename);
 
