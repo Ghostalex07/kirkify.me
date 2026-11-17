@@ -698,6 +698,65 @@ test('accepts vinicius in mixed case', async (t) => {
   assert.equal(engine.requests[0].effect, 'vinicius');
 });
 
+test('passes the yamal, rosalia, elonmusk and rubius effects through to the worker', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl, config } = await startApp(t, { engine });
+  const effects = [
+    ['yamal', 'yamalified'],
+    ['rosalia', 'rosaliaified'],
+    ['elonmusk', 'elonmuskified'],
+    ['rubius', 'rubiusified'],
+  ];
+
+  for (const [effect, prefix] of effects) {
+    const form = new FormData();
+    form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+    form.append('effect', effect);
+
+    const response = await fetch(`${baseUrl}/api/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.match(body.outputPath, new RegExp(`^/uploads/output/${prefix}_[0-9a-f-]{36}\\.jpg$`));
+  }
+
+  assert.deepEqual(
+    engine.requests.map((request) => request.effect),
+    ['yamal', 'rosalia', 'elonmusk', 'rubius']
+  );
+  assert.deepEqual(await listFiles(config.tempDir), []);
+});
+
+test('accepts the new effects in mixed case', async (t) => {
+  const engine = new FakeEngine();
+  const { baseUrl } = await startApp(t, { engine });
+  const effects = [
+    ['YAMAL', 'yamal', 'yamalified'],
+    ['ROSALIA', 'rosalia', 'rosaliaified'],
+    ['ELONMUSK', 'elonmusk', 'elonmuskified'],
+    ['RUBIUS', 'rubius', 'rubiusified'],
+  ];
+
+  for (const [input, effect, prefix] of effects) {
+    const form = new FormData();
+    form.append('image', new Blob([JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+    form.append('effect', input);
+
+    const response = await fetch(`${baseUrl}/api/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.match(body.outputPath, new RegExp(`^/uploads/output/${prefix}_[0-9a-f-]{36}\\.jpg$`));
+    assert.equal(engine.requests.at(-1).effect, effect);
+  }
+});
+
 test('serves static assets with the documented cache policy', async (t) => {
   const { baseUrl } = await startApp(t);
   const assets = [

@@ -23,6 +23,10 @@ WILLYREX_DIR = BASE_DIR / "willyrex"
 NETANYAHU_DIR = BASE_DIR / "netanyahu"
 VEGETA777_DIR = BASE_DIR / "vegeta777"
 VINICIUS_DIR = BASE_DIR / "vinicius"
+YAMAL_DIR = BASE_DIR / "yamal"
+ROSALIA_DIR = BASE_DIR / "rosalia"
+ELONMUSK_DIR = BASE_DIR / "elonmusk"
+RUBIUS_DIR = BASE_DIR / "rubius"
 
 INSIGHTFACE_HOME = Path(
     os.environ.get("INSIGHTFACE_HOME", Path.home() / ".insightface")
@@ -172,6 +176,34 @@ def load_vinicius_faces(recognizer: FaceAnalysis):
     return vinicius_faces
 
 
+def load_yamal_faces(recognizer: FaceAnalysis):
+    yamal_faces = load_faces_from_dir(recognizer, YAMAL_DIR, "yamal")
+    if not yamal_faces:
+        raise RuntimeError("No usable Lamine Yamal source images found")
+    return yamal_faces
+
+
+def load_rosalia_faces(recognizer: FaceAnalysis):
+    rosalia_faces = load_faces_from_dir(recognizer, ROSALIA_DIR, "rosalia")
+    if not rosalia_faces:
+        raise RuntimeError("No usable Rosalia source images found")
+    return rosalia_faces
+
+
+def load_elonmusk_faces(recognizer: FaceAnalysis):
+    elonmusk_faces = load_faces_from_dir(recognizer, ELONMUSK_DIR, "elonmusk")
+    if not elonmusk_faces:
+        raise RuntimeError("No usable Elon Musk source images found")
+    return elonmusk_faces
+
+
+def load_rubius_faces(recognizer: FaceAnalysis):
+    rubius_faces = load_faces_from_dir(recognizer, RUBIUS_DIR, "rubius")
+    if not rubius_faces:
+        raise RuntimeError("No usable Rubius source images found")
+    return rubius_faces
+
+
 def read_target_image(path: Path):
     # Read the dimensions from the header before decoding: a 10 MB PNG can
     # otherwise expand to hundreds of megapixels and exhaust the worker's RAM.
@@ -254,6 +286,10 @@ def handle_request(
     netanyahu_faces,
     vegeta777_faces,
     vinicius_faces,
+    yamal_faces,
+    rosalia_faces,
+    elonmusk_faces,
+    rubius_faces,
 ):
     request_id = None
 
@@ -277,6 +313,10 @@ def handle_request(
             "netanyahu",
             "vegeta777",
             "vinicius",
+            "yamal",
+            "rosalia",
+            "elonmusk",
+            "rubius",
         ):
             raise ValueError("INVALID_EFFECT")
 
@@ -297,6 +337,14 @@ def handle_request(
             swap_faces(target_path, output_path, detector, swapper, vegeta777_faces)
         elif effect == "vinicius":
             swap_faces(target_path, output_path, detector, swapper, vinicius_faces)
+        elif effect == "yamal":
+            swap_faces(target_path, output_path, detector, swapper, yamal_faces)
+        elif effect == "rosalia":
+            swap_faces(target_path, output_path, detector, swapper, rosalia_faces)
+        elif effect == "elonmusk":
+            swap_faces(target_path, output_path, detector, swapper, elonmusk_faces)
+        elif effect == "rubius":
+            swap_faces(target_path, output_path, detector, swapper, rubius_faces)
         else:
             swap_faces(target_path, output_path, detector, swapper, kirk_faces)
         print(json.dumps({"status": "ok", "request_id": request_id}), flush=True)
@@ -343,6 +391,22 @@ def main():
             vinicius_faces = load_vinicius_faces(recognizer)
         except Exception:
             vinicius_faces = []
+        try:
+            yamal_faces = load_yamal_faces(recognizer)
+        except Exception:
+            yamal_faces = []
+        try:
+            rosalia_faces = load_rosalia_faces(recognizer)
+        except Exception:
+            rosalia_faces = []
+        try:
+            elonmusk_faces = load_elonmusk_faces(recognizer)
+        except Exception:
+            elonmusk_faces = []
+        try:
+            rubius_faces = load_rubius_faces(recognizer)
+        except Exception:
+            rubius_faces = []
         del recognizer
     # Used by the Docker build / direct setup to warm the model cache.
     if len(sys.argv) > 1 and sys.argv[1] == "init":
@@ -367,6 +431,10 @@ def main():
             netanyahu_faces,
             vegeta777_faces,
             vinicius_faces,
+            yamal_faces,
+            rosalia_faces,
+            elonmusk_faces,
+            rubius_faces,
         )
 
 
