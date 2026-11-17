@@ -43,6 +43,7 @@
     trackSelect: document.getElementById('trackSelect'),
     bgAudio: document.getElementById('bgAudio'),
     effectSelect: document.getElementById('effectSelect'),
+    effectDeck: document.getElementById('effectDeck'),
     effectPreviewName: document.getElementById('effectPreviewName')
   };
 
@@ -98,6 +99,7 @@
     window.addEventListener('pagehide', onPageHide);
 
     initSound();
+    initEffectDeck();
     updateReswapLabel();
   }
 
@@ -426,6 +428,61 @@
     return 'Kirk';
   }
 
+  function initEffectDeck() {
+    if (!els.effectDeck || !els.effectSelect) {
+      return;
+    }
+
+    const cards = els.effectDeck.querySelectorAll('[data-effect]');
+    cards.forEach((card) => {
+      card.addEventListener('click', () => {
+        if (state.uploading) {
+          return;
+        }
+        const effect = card.getAttribute('data-effect');
+        if (!effect) {
+          return;
+        }
+        els.effectSelect.value = effect;
+        els.effectSelect.dispatchEvent(new Event('change'));
+        syncEffectDeck();
+      });
+    });
+  }
+
+  function syncEffectDeck() {
+    if (!els.effectDeck || !els.effectSelect) {
+      return;
+    }
+
+    const selected = getEffect();
+    els.effectDeck.querySelectorAll('[data-effect]').forEach((card) => {
+      const isSelected = card.getAttribute('data-effect') === selected;
+      card.classList.toggle('is-active', isSelected);
+      card.setAttribute('aria-pressed', String(isSelected));
+    });
+
+    const activeCard = els.effectDeck.querySelector('[data-effect="' + selected + '"]');
+    if (
+      activeCard &&
+      els.effectDeck.scrollWidth > els.effectDeck.clientWidth + 1
+    ) {
+      const deckRect = els.effectDeck.getBoundingClientRect();
+      const cardRect = activeCard.getBoundingClientRect();
+      if (cardRect.left < deckRect.left || cardRect.right > deckRect.right) {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        els.effectDeck.scrollTo({
+          left:
+            cardRect.left -
+            deckRect.left +
+            els.effectDeck.scrollLeft -
+            8,
+          behavior: reduced ? 'auto' : 'smooth'
+        });
+      }
+    }
+  }
+
   function updateReswapLabel() {
     const effect = getEffect();
     if (els.reswapLabel && els.effectSelect) {
@@ -441,6 +498,7 @@
     if (els.effectPreviewName) {
       els.effectPreviewName.textContent = effectLabel(effect);
     }
+    syncEffectDeck();
   }
 
   if (els.effectSelect) {
@@ -461,6 +519,11 @@
 
     if (els.effectSelect) {
       els.effectSelect.disabled = isUploading;
+    }
+    if (els.effectDeck) {
+      els.effectDeck.querySelectorAll('[data-effect]').forEach((card) => {
+        card.disabled = isUploading;
+      });
     }
     if (els.uploadBtn) {
       els.uploadBtn.disabled = isUploading || !state.file;

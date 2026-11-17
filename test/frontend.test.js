@@ -67,6 +67,29 @@ test('home page keeps the hooks required by the frontend controller', () => {
   assert.match(html, /<noscript>/i);
 });
 
+test('catalog and casting deck expose the same effects', () => {
+  const html = read('index.html');
+  const select = html.match(
+    /<select\b[^>]*\bid="effectSelect"[^>]*>([\s\S]*?)<\/select>/i
+  );
+  assert.ok(select, 'index.html is missing the effect selector');
+
+  const options = [...select[1].matchAll(/<option\b[^>]*\bvalue="([^"]+)"/gi)].map(
+    (match) => match[1]
+  );
+  const cards = [...html.matchAll(/data-effect="([^"]+)"/g)].map((match) => match[1]);
+
+  assert.ok(options.length >= 8, 'expected the full effect catalog');
+  assert.deepEqual(new Set(cards), new Set(options), 'casting deck and select must match');
+
+  for (const effect of options) {
+    const thumb = path.join(PUBLIC_DIR, 'effects', `${effect}.jpg`);
+    assert.equal(fs.existsSync(thumb), true, `missing effect thumbnail: ${effect}`);
+  }
+
+  assert.match(html, /class="effect-card is-active"[^>]*data-effect="kirk"/);
+});
+
 test('offers selectable background songs and ships every audio file', () => {
   const html = read('index.html');
   const select = html.match(

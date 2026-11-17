@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Facemix — swap every face</title>
-  <meta name="description" content="Upload a photo. Every face gets swapped with your chosen effect. Free, no sign-up, JPEG/PNG/WebP up to 10 MB.">
-  <meta name="theme-color" content="#f7f4ee">
-  <meta name="color-scheme" content="light">
+  <title>Facemix — borrow a face</title>
+  <meta name="description" content="Drop a photo, pick a famous face, and let the studio swap every face in the shot. Free, no sign-up, JPEG/PNG/WebP up to 10 MB.">
+  <meta name="theme-color" content="#0f0d0a">
+  <meta name="color-scheme" content="dark light">
   <meta name="robots" content="index, follow">
 
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="facemix">
-  <meta property="og:title" content="Facemix">
-  <meta property="og:description" content="Upload a photo. Every face gets swapped. That's it.">
+  <meta property="og:site_name" content="facemix studio">
+  <meta property="og:title" content="Facemix — borrow a face">
+  <meta property="og:description" content="Drop a photo. Pick a face. Ruin the group chat.">
   <meta property="og:image" content="https://kirkify.me/bg-kirk.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="474">
@@ -35,6 +35,7 @@
       <a class="brand" href="/" aria-label="Facemix home">
         <span class="brand-mark" aria-hidden="true">F</span>
         <span class="brand-text">facemix</span>
+        <span class="brand-tag">studio</span>
       </a>
       <div class="music-control" role="group" aria-label="Background music">
         <span class="music-note" aria-hidden="true">♪</span>
@@ -64,16 +65,60 @@
   <main id="main" class="shell page" tabindex="-1">
     <div class="layout">
       <section class="intro" aria-labelledby="pageTitle">
-        <p class="eyebrow"><span aria-hidden="true"></span>A very silly photo toy</p>
-        <h1 id="pageTitle">Facemix<br><span class="accent">yourself.</span></h1>
-        <p class="lede">Drop in a photo. Pick an effect and every face gets swapped. That's the whole trick.</p>
-        <p class="fineprint">Free · No sign-up · JPEG, PNG or WebP · 10 MB max</p>
+        <p class="eyebrow"><span aria-hidden="true"></span>The face swap studio</p>
+        <h1 id="pageTitle">Borrow a face.<br><span class="accent">Ruin the photo.</span></h1>
+        <p class="lede">Drop in a group photo, pick a famous mug, and let the studio replace every face it can find. Yes, every single one.</p>
+        <p class="hero-meta"><span>8 faces on set</span><span>Free</span><span>No account</span><span>10 MB max</span></p>
+
+        <div class="casting">
+          <div class="section-label">
+            <span>Casting</span>
+            <span>Pick one</span>
+          </div>
+
+          <div class="effect-deck" id="effectDeck" role="group" aria-label="Choose an effect">
+            <button class="effect-card is-active" type="button" data-effect="kirk" aria-pressed="true">
+              <span class="effect-thumb"><img src="/effects/kirk.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">Kirk</span>
+            </button>
+            <button class="effect-card" type="button" data-effect="beast" aria-pressed="false">
+              <span class="effect-thumb"><img src="/effects/beast.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">MrBeast</span>
+            </button>
+            <button class="effect-card" type="button" data-effect="tamames" aria-pressed="false">
+              <span class="effect-thumb"><img src="/effects/tamames.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">Tamames</span>
+            </button>
+            <button class="effect-card" type="button" data-effect="speed" aria-pressed="false">
+              <span class="effect-thumb"><img src="/effects/speed.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">Speed</span>
+            </button>
+            <button class="effect-card" type="button" data-effect="willyrex" aria-pressed="false">
+              <span class="effect-thumb"><img src="/effects/willyrex.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">Willyrex</span>
+            </button>
+            <button class="effect-card" type="button" data-effect="netanyahu" aria-pressed="false">
+              <span class="effect-thumb"><img src="/effects/netanyahu.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">Netanyahu</span>
+            </button>
+            <button class="effect-card" type="button" data-effect="vegeta777" aria-pressed="false">
+              <span class="effect-thumb"><img src="/effects/vegeta777.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">Vegeta777</span>
+            </button>
+            <button class="effect-card" type="button" data-effect="vinicius" aria-pressed="false">
+              <span class="effect-thumb"><img src="/effects/vinicius.jpg" alt="" width="180" height="225" decoding="async"></span>
+              <span class="effect-name">Vinicius</span>
+            </button>
+          </div>
+
+          <p class="effect-preview" id="effectPreview">Now casting: <strong id="effectPreviewName">Kirk</strong></p>
+        </div>
 
         <figure class="reference">
           <img src="/bg-kirk.jpg" alt="The Kirk reference photo" width="474" height="553" loading="lazy">
           <figcaption>
-            <strong>The Kirk in question.</strong>
-            <span>Accept no substitutes.</span>
+            <strong>Kirk is the house special.</strong>
+            <span>The rest are guests. Be nice to them.</span>
           </figcaption>
         </figure>
       </section>
@@ -82,28 +127,25 @@
         <div class="tool" id="uploadPanel">
           <div class="panel-head">
             <div class="panel-title">
-              <p class="step">Face-O-Matic</p>
-              <h2>Add a photo</h2>
+              <p class="step">01 / The booth</p>
+              <h2>Drop your photo</h2>
             </div>
-            <span class="tag">10 MB max</span>
+            <span class="tag">10 MB</span>
           </div>
+
+          <label class="sr-only" for="effectSelect">Effect</label>
+          <select class="native-effect-select" id="effectSelect" hidden>
+            <option value="kirk" selected>Kirk</option>
+            <option value="beast">MrBeast</option>
+            <option value="tamames">Tamames</option>
+            <option value="speed">Speed</option>
+            <option value="willyrex">Willyrex</option>
+            <option value="netanyahu">Netanyahu</option>
+            <option value="vegeta777">Vegeta777</option>
+            <option value="vinicius">Vinicius Junior</option>
+          </select>
 
           <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
-
-          <div class="effect-row">
-            <label class="effect-label" for="effectSelect">Effect</label>
-            <select class="effect-select" id="effectSelect">
-              <option value="kirk" selected>Kirk</option>
-              <option value="beast">MrBeast</option>
-              <option value="tamames">Tamames</option>
-              <option value="speed">Speed</option>
-              <option value="willyrex">Willyrex</option>
-              <option value="netanyahu">Netanyahu</option>
-              <option value="vegeta777">Vegeta777</option>
-              <option value="vinicius">Vinicius Junior</option>
-            </select>
-          </div>
-          <p class="effect-preview" id="effectPreview">You'll get swapped with: <strong id="effectPreviewName">Kirk</strong></p>
 
           <button class="dropzone" id="dropZone" type="button" aria-label="Upload a photo" aria-describedby="dropHint">
             <span class="dropzone-icon" aria-hidden="true">
@@ -113,7 +155,7 @@
                 <path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>
               </svg>
             </span>
-            <span class="dropzone-title">Drop a photo here</span>
+            <span class="dropzone-title">Drop it like it's hot</span>
             <span class="dropzone-sub">or <span class="dropzone-link">browse your files</span></span>
             <span class="dropzone-hint" id="dropHint">JPEG, PNG or WebP</span>
           </button>
@@ -141,15 +183,16 @@
         </div>
 
         <div class="tool result-tool" id="resultSection" hidden>
+          <h1 class="sr-only">Facemix result</h1>
           <div class="panel-head">
             <div class="panel-title">
-              <p class="step">All done</p>
+              <p class="step">02 / The result</p>
               <h2 id="resultTitle" tabindex="-1">Meet the new you.</h2>
             </div>
             <span class="tag tag-done">Done</span>
           </div>
 
-          <figure class="result-frame" id="resultFrame" role="group" aria-labelledby="resultTitle" aria-label="Before and after comparison">
+          <figure class="result-frame" id="resultFrame" role="group" aria-labelledby="resultTitle">
             <div class="compare">
               <img id="resultImage" alt="Your photo with every face replaced" decoding="async">
               <div class="compare-before" id="compareBefore" aria-hidden="true">
@@ -176,7 +219,8 @@
     </div>
 
     <footer class="site-footer">
-      <p>FACEMIX — a silly photo toy. Uploads self-destruct. <a href="/privacy.html">Privacy</a> · Original project by <a href="https://github.com/dylanoonk/kirkify.me" rel="noopener noreferrer">Dylan Oonk</a>.</p>
+      <div class="footer-mark" aria-hidden="true">FACEMIX</div>
+      <p>A silly photo toy. Uploads self-destruct. <a href="/privacy.html">Privacy</a> · Original project by <a href="https://github.com/dylanoonk/kirkify.me" rel="noopener noreferrer">Dylan Oonk</a>.</p>
     </footer>
   </main>
 
