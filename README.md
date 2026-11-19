@@ -34,7 +34,7 @@ uploads/output/kirkified_<uuid>.jpg  →  GET /uploads/output/...
 - `src/routes/upload.js` validates the upload, enforces the worker gate and
   always deletes the temporary file in a `finally` block. Supported effects
   are `kirk`, `beast`, `tamames`, `speed`, `willyrex`, `netanyahu`, `vegeta777`,
-  `vinicius`, `yamal`, `rosalia`, `elonmusk` and `rubius`.
+  `vinicius`, `yamal`, `rosalia`, `elonmusk`, `rubius` and `listo`.
 - `kirkifier.py` detects faces with `buffalo_l`, preloads every effect's source
   faces once, and swaps every detected face. It only accepts paths inside
   `uploads/temp` and `uploads/output`.
@@ -133,7 +133,7 @@ instead of silently disabling a limit.
 `POST /api/upload` — multipart/form-data, fields `image` (JPEG, PNG or WebP,
 max 10 MB) and optional `effect` (`kirk`, `beast`, `tamames`, `speed`,
 `willyrex`, `netanyahu`, `vegeta777`, `vinicius`, `yamal`, `rosalia`,
-`elonmusk` or `rubius`).
+`elonmusk`, `rubius` or `listo`).
 
 ```json
 { "success": true, "outputPath": "/uploads/output/kirkified_<uuid>.jpg", "originalName": "me.jpg" }  (or mrbeastified_<uuid>.jpg)

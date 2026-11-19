@@ -698,7 +698,7 @@ test('accepts vinicius in mixed case', async (t) => {
   assert.equal(engine.requests[0].effect, 'vinicius');
 });
 
-test('passes the yamal, rosalia, elonmusk and rubius effects through to the worker', async (t) => {
+test('passes the yamal, rosalia, elonmusk, rubius and listo effects through to the worker', async (t) => {
   const engine = new FakeEngine();
   const { baseUrl, config } = await startApp(t, { engine });
   const effects = [
@@ -706,6 +706,7 @@ test('passes the yamal, rosalia, elonmusk and rubius effects through to the work
     ['rosalia', 'rosaliaified'],
     ['elonmusk', 'elonmuskified'],
     ['rubius', 'rubiusified'],
+    ['listo', 'listoified'],
   ];
 
   for (const [effect, prefix] of effects) {
@@ -725,7 +726,7 @@ test('passes the yamal, rosalia, elonmusk and rubius effects through to the work
 
   assert.deepEqual(
     engine.requests.map((request) => request.effect),
-    ['yamal', 'rosalia', 'elonmusk', 'rubius']
+    ['yamal', 'rosalia', 'elonmusk', 'rubius', 'listo']
   );
   assert.deepEqual(await listFiles(config.tempDir), []);
 });
@@ -738,6 +739,7 @@ test('accepts the new effects in mixed case', async (t) => {
     ['ROSALIA', 'rosalia', 'rosaliaified'],
     ['ELONMUSK', 'elonmusk', 'elonmuskified'],
     ['RUBIUS', 'rubius', 'rubiusified'],
+    ['LISTO', 'listo', 'listoified'],
   ];
 
   for (const [input, effect, prefix] of effects) {

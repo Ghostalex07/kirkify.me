@@ -27,6 +27,7 @@ YAMAL_DIR = BASE_DIR / "yamal"
 ROSALIA_DIR = BASE_DIR / "rosalia"
 ELONMUSK_DIR = BASE_DIR / "elonmusk"
 RUBIUS_DIR = BASE_DIR / "rubius"
+LISTO_DIR = BASE_DIR / "listo"
 
 INSIGHTFACE_HOME = Path(
     os.environ.get("INSIGHTFACE_HOME", Path.home() / ".insightface")
@@ -204,6 +205,13 @@ def load_rubius_faces(recognizer: FaceAnalysis):
     return rubius_faces
 
 
+def load_listo_faces(recognizer: FaceAnalysis):
+    listo_faces = load_faces_from_dir(recognizer, LISTO_DIR, "listo")
+    if not listo_faces:
+        raise RuntimeError("No usable Listo source images found")
+    return listo_faces
+
+
 def read_target_image(path: Path):
     # Read the dimensions from the header before decoding: a 10 MB PNG can
     # otherwise expand to hundreds of megapixels and exhaust the worker's RAM.
@@ -290,6 +298,7 @@ def handle_request(
     rosalia_faces,
     elonmusk_faces,
     rubius_faces,
+    listo_faces,
 ):
     request_id = None
 
@@ -317,6 +326,7 @@ def handle_request(
             "rosalia",
             "elonmusk",
             "rubius",
+            "listo",
         ):
             raise ValueError("INVALID_EFFECT")
 
@@ -345,6 +355,8 @@ def handle_request(
             swap_faces(target_path, output_path, detector, swapper, elonmusk_faces)
         elif effect == "rubius":
             swap_faces(target_path, output_path, detector, swapper, rubius_faces)
+        elif effect == "listo":
+            swap_faces(target_path, output_path, detector, swapper, listo_faces)
         else:
             swap_faces(target_path, output_path, detector, swapper, kirk_faces)
         print(json.dumps({"status": "ok", "request_id": request_id}), flush=True)
@@ -407,6 +419,10 @@ def main():
             rubius_faces = load_rubius_faces(recognizer)
         except Exception:
             rubius_faces = []
+        try:
+            listo_faces = load_listo_faces(recognizer)
+        except Exception:
+            listo_faces = []
         del recognizer
     # Used by the Docker build / direct setup to warm the model cache.
     if len(sys.argv) > 1 and sys.argv[1] == "init":
@@ -435,6 +451,7 @@ def main():
             rosalia_faces,
             elonmusk_faces,
             rubius_faces,
+            listo_faces,
         )
 
 

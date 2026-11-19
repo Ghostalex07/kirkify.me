@@ -21,7 +21,8 @@
     'yamal',
     'rosalia',
     'elonmusk',
-    'rubius'
+    'rubius',
+    'listo'
   ];
 
   const els = {
@@ -310,7 +311,7 @@
     clearError();
     const effect = getEffect();
     setUploading(true);
-    setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : effect === 'tamames' ? 'Tamamesifying your photo. This can take a few seconds.' : effect === 'speed' ? 'Speedifying your photo. This can take a few seconds.' : effect === 'willyrex' ? 'Willyrexifying your photo. This can take a few seconds.' : effect === 'netanyahu' ? 'Netanyahuifying your photo. This can take a few seconds.' : effect === 'vegeta777' ? 'Vegeta777ifying your photo. This can take a few seconds.' : effect === 'vinicius' ? 'Viniciusifying your photo. This can take a few seconds.' : effect === 'yamal' ? 'Yamalifying your photo. This can take a few seconds.' : effect === 'rosalia' ? 'Rosalía-fying your photo. This can take a few seconds.' : effect === 'elonmusk' ? 'Elon Muskifying your photo. This can take a few seconds.' : effect === 'rubius' ? 'Rubiusifying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
+    setStatus(effect === 'beast' ? 'MrBeastifying your photo. This can take a few seconds.' : effect === 'tamames' ? 'Tamamesifying your photo. This can take a few seconds.' : effect === 'speed' ? 'Speedifying your photo. This can take a few seconds.' : effect === 'willyrex' ? 'Willyrexifying your photo. This can take a few seconds.' : effect === 'netanyahu' ? 'Netanyahuifying your photo. This can take a few seconds.' : effect === 'vegeta777' ? 'Vegeta777ifying your photo. This can take a few seconds.' : effect === 'vinicius' ? 'Viniciusifying your photo. This can take a few seconds.' : effect === 'yamal' ? 'Yamalifying your photo. This can take a few seconds.' : effect === 'rosalia' ? 'Rosalía-fying your photo. This can take a few seconds.' : effect === 'elonmusk' ? 'Elon Muskifying your photo. This can take a few seconds.' : effect === 'rubius' ? 'Rubiusifying your photo. This can take a few seconds.' : effect === 'listo' ? 'Listo-fying your photo. This can take a few seconds.' : 'Swapping faces. This can take a few seconds.');
 
     try {
       const formData = new FormData();
@@ -337,7 +338,7 @@
       }
 
       showResult(payload.outputPath, payload.originalName, effect);
-      setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : effect === 'tamames' ? 'Done. Your tamamesified photo is ready.' : effect === 'speed' ? 'Done. Your speedified photo is ready.' : effect === 'willyrex' ? 'Done. Your willyrexified photo is ready.' : effect === 'netanyahu' ? 'Done. Your netanyahuified photo is ready.' : effect === 'vegeta777' ? 'Done. Your vegeta777ified photo is ready.' : effect === 'vinicius' ? 'Done. Your viniciusified photo is ready.' : effect === 'yamal' ? 'Done. Your yamalified photo is ready.' : effect === 'rosalia' ? 'Done. Your rosalía-fied photo is ready.' : effect === 'elonmusk' ? 'Done. Your elonmuskified photo is ready.' : effect === 'rubius' ? 'Done. Your rubiusified photo is ready.' : 'Done. Your photo is ready.');
+      setStatus(effect === 'beast' ? 'Done. Your mrbeastified photo is ready.' : effect === 'tamames' ? 'Done. Your tamamesified photo is ready.' : effect === 'speed' ? 'Done. Your speedified photo is ready.' : effect === 'willyrex' ? 'Done. Your willyrexified photo is ready.' : effect === 'netanyahu' ? 'Done. Your netanyahuified photo is ready.' : effect === 'vegeta777' ? 'Done. Your vegeta777ified photo is ready.' : effect === 'vinicius' ? 'Done. Your viniciusified photo is ready.' : effect === 'yamal' ? 'Done. Your yamalified photo is ready.' : effect === 'rosalia' ? 'Done. Your rosalía-fied photo is ready.' : effect === 'elonmusk' ? 'Done. Your elonmuskified photo is ready.' : effect === 'rubius' ? 'Done. Your rubiusified photo is ready.' : effect === 'listo' ? 'Done. Your listoified photo is ready.' : 'Done. Your photo is ready.');
     } catch (error) {
       setStatus('');
       showError(describeError(error, timedOut));
@@ -443,6 +444,7 @@
     if (effect === 'rosalia') return 'Rosalía';
     if (effect === 'elonmusk') return 'Elon Musk';
     if (effect === 'rubius') return 'El Rubius';
+    if (effect === 'listo') return 'Listo';
     return 'Kirk';
   }
 
@@ -515,6 +517,7 @@
       else if (effect === 'rosalia') els.reswapLabel.textContent = 'Kirk';
       else if (effect === 'elonmusk') els.reswapLabel.textContent = 'Kirk';
       else if (effect === 'rubius') els.reswapLabel.textContent = 'Kirk';
+      else if (effect === 'listo') els.reswapLabel.textContent = 'Kirk';
       else els.reswapLabel.textContent = 'MrBeast';
     }
     if (els.effectPreviewName) {
@@ -562,9 +565,9 @@
     if (els.btnText) {
       let text;
       if (isUploading) {
-        text = effect === 'beast' ? 'MrBeastifying\u2026' : effect === 'tamames' ? 'Tamamesifying\u2026' : effect === 'speed' ? 'Speedifying\u2026' : effect === 'willyrex' ? 'Willyrexifying\u2026' : effect === 'netanyahu' ? 'Netanyahuifying\u2026' : effect === 'vegeta777' ? 'Vegeta777ifying\u2026' : effect === 'vinicius' ? 'Viniciusifying\u2026' : effect === 'yamal' ? 'Yamalifying\u2026' : effect === 'rosalia' ? 'Rosalía-fying\u2026' : effect === 'elonmusk' ? 'Elon Muskifying\u2026' : effect === 'rubius' ? 'Rubiusifying\u2026' : 'Swapping\u2026';
+        text = effect === 'beast' ? 'MrBeastifying\u2026' : effect === 'tamames' ? 'Tamamesifying\u2026' : effect === 'speed' ? 'Speedifying\u2026' : effect === 'willyrex' ? 'Willyrexifying\u2026' : effect === 'netanyahu' ? 'Netanyahuifying\u2026' : effect === 'vegeta777' ? 'Vegeta777ifying\u2026' : effect === 'vinicius' ? 'Viniciusifying\u2026' : effect === 'yamal' ? 'Yamalifying\u2026' : effect === 'rosalia' ? 'Rosalía-fying\u2026' : effect === 'elonmusk' ? 'Elon Muskifying\u2026' : effect === 'rubius' ? 'Rubiusifying\u2026' : effect === 'listo' ? 'Listo-fying\u2026' : 'Swapping\u2026';
       } else {
-        text = effect === 'beast' ? 'MrBeastify me' : effect === 'tamames' ? 'Tamamesify me' : effect === 'speed' ? 'Speedify me' : effect === 'willyrex' ? 'Willyrexify me' : effect === 'netanyahu' ? 'Netanyahuify me' : effect === 'vegeta777' ? 'Vegeta777ify me' : effect === 'vinicius' ? 'Viniciusify me' : effect === 'yamal' ? 'Yamalify me' : effect === 'rosalia' ? 'Rosalía-fy me' : effect === 'elonmusk' ? 'Elon Muskify me' : effect === 'rubius' ? 'Rubiusify me' : 'Swap faces';
+        text = effect === 'beast' ? 'MrBeastify me' : effect === 'tamames' ? 'Tamamesify me' : effect === 'speed' ? 'Speedify me' : effect === 'willyrex' ? 'Willyrexify me' : effect === 'netanyahu' ? 'Netanyahuify me' : effect === 'vegeta777' ? 'Vegeta777ify me' : effect === 'vinicius' ? 'Viniciusify me' : effect === 'yamal' ? 'Yamalify me' : effect === 'rosalia' ? 'Rosalía-fy me' : effect === 'elonmusk' ? 'Elon Muskify me' : effect === 'rubius' ? 'Rubiusify me' : effect === 'listo' ? 'Listo-fy me' : 'Swap faces';
       }
       els.btnText.textContent = text;
     }

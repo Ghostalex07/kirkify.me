@@ -123,7 +123,8 @@ COPY --chown=node:node yamal ./yamal
 COPY --chown=node:node rosalia ./rosalia
 COPY --chown=node:node elonmusk ./elonmusk
 COPY --chown=node:node rubius ./rubius
-RUN test -f beasts/beast_0.jpg && test -f tamames/tamames_0.jpg && test -f speed/speed_0.jpg && test -f willyrex/willyrex_0.jpg && test -f netanyahu/netanyahu_0.jpg && test -f vegeta777/vegeta777_0.jpg && test -f vinicius/vinicius_0.jpg && test -f yamal/yamal_0.jpg && test -f rosalia/rosalia_0.jpg && test -f elonmusk/elonmusk_0.jpg && test -f rubius/rubius_0.jpg
+COPY --chown=node:node listo ./listo
+RUN test -f beasts/beast_0.jpg && test -f tamames/tamames_0.jpg && test -f speed/speed_0.jpg && test -f willyrex/willyrex_0.jpg && test -f netanyahu/netanyahu_0.jpg && test -f vegeta777/vegeta777_0.jpg && test -f vinicius/vinicius_0.jpg && test -f yamal/yamal_0.jpg && test -f rosalia/rosalia_0.jpg && test -f elonmusk/elonmusk_0.jpg && test -f rubius/rubius_0.jpg && test -f listo/listo_0.jpg
 
 RUN mkdir -p /app/uploads/temp /app/uploads/output \
     && chown -R node:node /app/uploads
