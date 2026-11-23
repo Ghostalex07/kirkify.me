@@ -1,6 +1,6 @@
 numpy==1.26.4
 opencv-python-headless==4.11.0.86
-onnxruntime==1.19.2
+onnxruntime==1.32.0
 onnx==1.23.2
 insightface==0.7.3
 scipy==1.17.1
