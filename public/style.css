@@ -1142,6 +1142,21 @@ h1 {
   text-underline-offset: 4px;
 }
 
+.error-page .lede {
+  max-width: 42ch;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.error-actions .btn {
+  width: auto;
+}
+
 .noscript-note {
   margin-top: 16px;
   padding: 14px 16px;

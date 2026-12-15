@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /uploads/output/
+
+Sitemap: https://facemix-studio.fly.dev/sitemap.xml

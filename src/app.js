@@ -81,6 +81,17 @@ function createApp({ config, engine, logger }) {
   );
 
   app.use('/api', notFoundHandler);
+
+  app.use((req, res, next) => {
+    if (req.accepts('html')) {
+      res.status(404).sendFile('404.html', { root: config.publicDir }, (error) => {
+        if (error) next(error);
+      });
+      return;
+    }
+    res.status(404).json({ success: false, error: 'Not found' });
+  });
+
   app.use(createErrorHandler({ config, logger: log }));
 
   app.locals.state = state;

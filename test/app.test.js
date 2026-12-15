@@ -289,6 +289,18 @@ test('returns JSON for unknown API routes and rejects the temp directory', async
   assert.equal(privateFile.status, 404);
 });
 
+test('serves a custom HTML 404 page for unknown browser routes', async (t) => {
+  const { baseUrl } = await startApp(t);
+
+  const response = await fetch(`${baseUrl}/not-a-real-page`, {
+    headers: { Accept: 'text/html' },
+  });
+
+  assert.equal(response.status, 404);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(await response.text(), /Wrong[\s\S]*set\./);
+});
+
 test('rejects an unexpected multipart field with a JSON error', async (t) => {
   const { baseUrl } = await startApp(t);
   const response = await upload(baseUrl, JPEG, { field: 'photo' });

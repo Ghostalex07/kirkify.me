@@ -107,6 +107,20 @@ function createErrorHandler({ config, logger }) {
       });
     }
 
+    const requestPath = req.path || req.originalUrl || '';
+    const wantsHtml = typeof req.accepts === 'function' && req.accepts('html');
+    if (
+      appError.status >= 500 &&
+      !requestPath.startsWith('/api') &&
+      !requestPath.startsWith('/uploads/') &&
+      wantsHtml
+    ) {
+      res.status(appError.status).sendFile('500.html', { root: config.publicDir }, (error) => {
+        if (error) next(error);
+      });
+      return;
+    }
+
     res.status(appError.status).json({
       success: false,
       error: appError.expose ? appError.message : config.messages.generic,
