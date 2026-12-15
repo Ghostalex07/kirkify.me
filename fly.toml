@@ -35,4 +35,4 @@ primary_region = 'lhr'
 [[vm]]
   memory = '4gb'
   cpu_kind = 'shared'
-  cpus = 1
+  cpus = 2
