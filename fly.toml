@@ -3,7 +3,7 @@
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-app = 'damp-dream-4375'
+app = 'facemix-studio'
 primary_region = 'lhr'
 
 [build]
@@ -33,6 +33,6 @@ primary_region = 'lhr'
     timeout = '10s'
 
 [[vm]]
-  memory = '2gb'
+  memory = '4gb'
   cpu_kind = 'shared'
   cpus = 1
