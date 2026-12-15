@@ -8,6 +8,9 @@
   const MAX_BYTES = 10 * 1024 * 1024;
   const UPLOAD_TIMEOUT_MS = 45 * 1000;
   const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  const HEIC_TYPES = new Set(['image/heic', 'image/heif']);
+  const HEIC_EXTENSION = /\.(heic|heif)$/i;
+  const MAX_CONVERT_SIDE = 3000;
   const OUTPUT_PATH_PATTERN = /^\/uploads\/output\/[A-Za-z0-9._-]+$/;
   const EFFECTS = [
     'kirk',
@@ -66,7 +69,8 @@
     file: null,
     previewUrl: null,
     uploading: false,
-    controller: null
+    controller: null,
+    selectionToken: 0
   };
 
   let dragDepth = 0;
@@ -137,7 +141,17 @@
     }
   }
 
-  function selectFile(file) {
+  function isHeicFile(file) {
+    return HEIC_TYPES.has(file.type) || HEIC_EXTENSION.test(file.name || '');
+  }
+
+  function isAcceptedFile(file) {
+    return ALLOWED_TYPES.has(file.type) || isHeicFile(file);
+  }
+
+  async function selectFile(file) {
+    state.selectionToken += 1;
+    const token = state.selectionToken;
     const problem = validateFile(file);
     if (problem) {
       showFileError(problem);
@@ -145,7 +159,73 @@
     }
 
     clearError();
-    setPreview(file);
+    if (!isHeicFile(file)) {
+      setPreview(file);
+      return;
+    }
+
+    setStatus('Preparing HEIC photo...');
+    try {
+      const prepared = await convertHeicToJpeg(file);
+      if (token !== state.selectionToken) {
+        return;
+      }
+      if (prepared.size > MAX_BYTES) {
+        setStatus('');
+        showFileError('That photo is still over 10 MB after conversion. Try a smaller one.');
+        return;
+      }
+      setPreview(prepared);
+    } catch (error) {
+      if (token !== state.selectionToken) {
+        return;
+      }
+      setStatus('');
+      showFileError('This HEIC photo could not be read here. Choose a JPEG, PNG, or WebP image, or take a screenshot of it.');
+    }
+  }
+
+  function convertHeicToJpeg(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        try {
+          const width = image.naturalWidth || image.width;
+          const height = image.naturalHeight || image.height;
+          if (!width || !height) {
+            reject(new Error('Empty image'));
+            return;
+          }
+          const scale = Math.min(1, MAX_CONVERT_SIDE / Math.max(width, height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(width * scale));
+          canvas.height = Math.max(1, Math.round(height * scale));
+          const context = canvas.getContext('2d');
+          if (!context) {
+            reject(new Error('Canvas unavailable'));
+            return;
+          }
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              reject(new Error('Conversion failed'));
+              return;
+            }
+            const name = (file.name || 'photo').replace(HEIC_EXTENSION, '') + '.jpg';
+            resolve(new File([blob], name, { type: 'image/jpeg' }));
+          }, 'image/jpeg', 0.92);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Cannot decode HEIC'));
+      };
+      image.src = url;
+    });
   }
 
   function validateFile(file) {
@@ -153,8 +233,8 @@
       return 'No file selected. Choose a photo to continue.';
     }
 
-    if (!ALLOWED_TYPES.has(file.type)) {
-      return 'That file type is not supported. Choose a JPEG, PNG, or WebP image.';
+    if (!isAcceptedFile(file)) {
+      return 'That file type is not supported. Choose a JPEG, PNG, WebP, or HEIC image.';
     }
 
     if (file.size === 0) {
@@ -196,6 +276,7 @@
   }
 
   function clearSelection(moveFocus) {
+    state.selectionToken += 1;
     revokePreviewUrl();
     state.file = null;
 

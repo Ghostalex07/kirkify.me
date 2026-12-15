@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Facemix — borrow a face</title>
-  <meta name="description" content="Drop a photo, pick a famous face, and let the studio swap every face in the shot. Free, no sign-up, JPEG/PNG/WebP up to 10 MB.">
+  <meta name="description" content="Drop a photo, pick a famous face, and let the studio swap every face in the shot. Free, no sign-up, JPEG/PNG/WebP/HEIC up to 10 MB.">
   <meta name="theme-color" content="#0f0d0a">
   <meta name="color-scheme" content="dark light">
   <meta name="robots" content="index, follow">
@@ -170,7 +170,7 @@
             <option value="listo">Listo</option>
           </select>
 
-          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
 
           <button class="dropzone" id="dropZone" type="button" aria-label="Upload a photo" aria-describedby="dropHint">
             <span class="dropzone-icon" aria-hidden="true">
@@ -182,7 +182,7 @@
             </span>
             <span class="dropzone-title">Drop it like it's hot</span>
             <span class="dropzone-sub">or <span class="dropzone-link">browse your files</span></span>
-            <span class="dropzone-hint" id="dropHint">JPEG, PNG or WebP</span>
+            <span class="dropzone-hint" id="dropHint">JPEG, PNG, WebP or HEIC</span>
           </button>
 
           <div class="preview" id="preview" hidden>
